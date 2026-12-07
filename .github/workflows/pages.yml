@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - name: 채점 단위 테스트
-        run: node --test tests/
+        run: node --test "tests/**/*.test.js"
 
   deploy:
     needs: test
