@@ -14,7 +14,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isTeacher() {
-      return signedIn() && request.auth.uid in ['ZcWGNvVimCTejNQSc2OG2ixs63t1', 'emulator-teacher'];
+      return signedIn() && request.auth.uid in ['VwjIBPE89WUmqptNEtgprB1aOaE2', 'emulator-teacher'];
     }
     function validStudentNo(n) {
       return n is int && n >= 1 && n <= 60;
