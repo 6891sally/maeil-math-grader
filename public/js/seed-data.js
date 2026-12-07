@@ -3,7 +3,9 @@
 //   number     → 식을 계산 (evalExpr)
 //   numberList → 약수를 계산 (divisorsOf)
 //   분수 유형  → 정답 저장 없이 규칙으로 채점
+//   그 밖의 정답 → answerHash 에 미리 만든 해시를 넣음 (npm run hash -- <답안지번호> <문항번호> <정답>)
 // ①번은 학습지에 풀이 예시로 나와 있어서 넣지 않았습니다.
+// 새 학습지는 배열 끝에 추가하고, 교사 화면 '새 학습지 불러오기'로 넣습니다.
 
 import { evalExpr, divisors } from './grading/math.js';
 import { hashAnswer } from './grading/hash.js';
@@ -73,6 +75,7 @@ export const SEED_WORKSHEETS = [
 
 /** 시드 문항의 정답(정리된 문자열)을 계산합니다. 분수 유형은 null. */
 export function seedAnswer(item) {
+  if (item.answerHash) return null;
   if (item.type === 'number') return String(evalExpr(item.problem.text));
   if (item.type === 'numberList') return divisors(item.divisorsOf).join(',');
   return null;
@@ -82,7 +85,14 @@ export function seedAnswer(item) {
 export async function buildSeedWorksheet(ws) {
   const items = [];
   for (const it of ws.items) {
-    const out = { no: it.no, type: it.type, problem: it.problem, hint: '' };
+    const out = { no: it.no, type: it.type, problem: it.problem, hint: it.hint || '' };
+    if (it.answerHash) {
+      // 계산으로 만들 수 없는 정답: scripts/hash-answer.mjs 로 미리 만든 해시
+      out.answerHash = it.answerHash;
+      out.slots = it.slots;
+      items.push(out);
+      continue;
+    }
     const ans = seedAnswer(it);
     if (ans !== null) {
       out.answerHash = await hashAnswer(ws.id, it.no, ans);

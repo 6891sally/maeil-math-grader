@@ -7,6 +7,7 @@
     "emulators": "firebase emulators:start --project demo-math",
     "dev:teacher": "node scripts/create-emulator-teacher.mjs",
     "answers": "node scripts/print-answers.mjs",
+    "hash": "node scripts/hash-answer.mjs",
     "deploy:rules": "node scripts/check-rules.mjs && firebase deploy --only firestore"
   },
   "devDependencies": {

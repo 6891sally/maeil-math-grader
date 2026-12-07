@@ -23,7 +23,8 @@ for (const ws of SEED_WORKSHEETS) {
   lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
   for (const it of ws.items) {
     const no = circled(it.no);
-    if (it.type === 'number') lines.push(`| ${no} | ${it.problem.text} | **${seedAnswer(it)}** | 해시 비교 |`);
+    if (it.answerHash) lines.push(`| ${no} | ${it.problem.text ?? ''} | (정답지 기준, 해시로 저장) | 해시 비교 |`);
+    else if (it.type === 'number') lines.push(`| ${no} | ${it.problem.text} | **${seedAnswer(it)}** | 해시 비교 |`);
     else if (it.type === 'numberList')
       lines.push(`| ${no} | ${it.problem.text} | **${seedAnswer(it).split(',').join(', ')}** | 작은 순서 확인 후 해시 비교 (칸 ${seedAnswer(it).split(',').length}개) |`);
     else if (it.type === 'fractionPairLCD') {

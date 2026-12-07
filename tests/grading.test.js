@@ -180,3 +180,18 @@ describe('유형 등록부의 교사 편집기', () => {
   });
 });
 
+
+describe('학습지 목록(seed-data)의 미리 만든 해시', async () => {
+  const { buildSeedWorksheet } = await import('../public/js/seed-data.js');
+  test('answerHash가 있으면 계산 대신 그대로 쓰고, 평문은 저장하지 않음', async () => {
+    const h = await hashAnswer('demo0001', 2, '6,12,18');
+    const { data } = await buildSeedWorksheet({
+      id: 'demo0001', semester: '5-1', unitNo: 2, unitName: '약수와 배수', title: '배수 구하기', order: 1,
+      items: [{ no: 2, type: 'numberList', problem: { text: '6의 배수 (작은 수부터 3개)' }, slots: 3, answerHash: h }],
+    });
+    assert.equal(data.items[0].answerHash, h);
+    assert.equal(data.items[0].slots, 3);
+    const r = await gradeItem(data.items[0], ['6', '12', '18'], { worksheetId: 'demo0001' });
+    assert.equal(r.correct, true);
+  });
+});

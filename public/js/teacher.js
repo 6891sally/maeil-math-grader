@@ -534,19 +534,25 @@ $('csvBtn').addEventListener('click', async () => {
   }
 });
 
-// ── 예시 학습지 넣기 ────────────────────────────────
+// ── 새 학습지 불러오기 (seed-data.js 중 아직 없는 것만) ─────
 $('seedBtn').addEventListener('click', async () => {
-  if (!confirm('예시 학습지 4개를 넣을까요? (같은 답안지 번호는 덮어써요)')) return;
+  const have = new Set(state.worksheets.map((w) => w.id));
+  const fresh = SEED_WORKSHEETS.filter((ws) => !have.has(ws.id));
+  if (!fresh.length) {
+    toast('새로 불러올 학습지가 없어요.');
+    return;
+  }
+  if (!confirm(`새 학습지 ${fresh.length}개를 불러올까요?\n${fresh.map((w) => `· ${w.title}`).join('\n')}`)) return;
   try {
     const batch = writeBatch(db);
-    for (const ws of SEED_WORKSHEETS) {
+    for (const ws of fresh) {
       const { id, data } = await buildSeedWorksheet(ws);
       batch.set(doc(db, 'worksheets', id), data);
     }
     const r = await getDoc(doc(db, 'config', 'roster'));
     if (!r.exists()) batch.set(doc(db, 'config', 'roster'), seedRoster(CLASS_SIZE));
     await batch.commit();
-    toast('예시 학습지를 넣었어요.');
+    toast(`학습지 ${fresh.length}개를 불러왔어요.`);
     await loadBase();
     renderSheetTable();
     renderBoardSelect();
