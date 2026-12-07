@@ -5,10 +5,10 @@
 // (이 값들은 공개되어도 괜찮은 값입니다. 보안은 firestore.rules가 지켜요.)
 // ─────────────────────────────────────────────────────────────
 export const PRODUCTION_CONFIG = {
-  apiKey: 'PASTE_API_KEY',
-  authDomain: 'PASTE_PROJECT_ID.firebaseapp.com',
-  projectId: 'PASTE_PROJECT_ID',
-  appId: 'PASTE_APP_ID',
+  apiKey: 'AIzaSyDasbOL4Rpty45TNbIA-oFiyY52pwbv5SY',
+  authDomain: 'maeil-math-grader.firebaseapp.com',
+  projectId: 'maeil-math-grader',
+  appId: '1:456399864820:web:389b6d166f68b6040dafa1',
 };
 
 // 로컬 에뮬레이터용 (npm run emulators). 'demo-'로 시작하면 실제 프로젝트 없이 동작해요.
