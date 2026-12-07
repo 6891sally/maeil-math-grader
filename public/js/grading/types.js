@@ -4,7 +4,9 @@
 // 새 유형을 추가하려면 registerType({...})를 하나 더 쓰면 됩니다.
 //   id           유형 이름 (worksheets 문서의 item.type 값)
 //   label        교사 화면에 보이는 이름
-//   input        'int'(숫자 칸) 또는 'fraction'(분수 칸)
+//   input        'int'(숫자 칸), 'fraction'(분수 칸), 'symbol'(기호 버튼, symbols 목록)
+//   problemAfterHtml  (선택) 입력 칸 뒤에 보이는 문제 (예: 크기 비교의 오른쪽 분수)
+//   doneHtml     (선택) 이미 맞힌 문항에 '맞았어요' 대신 보여 줄 모양
 //   slotCount    입력 칸 수
 //   problemHtml  학생 화면에서 입력 칸 앞에 보이는 문제
 //   separator    입력 칸 사이 기호 (기본 ',')
@@ -218,6 +220,64 @@ registerType({
       if (!f) throw new Error('분수를 1/5처럼 적어 주세요.');
       const count = Number(normalizeInt(v.count) ?? 3) || 3;
       return { problem: { f }, slots: Math.min(count, 6) };
+    },
+  },
+});
+
+// ── compareFractions: 두 분수(대분수 포함)의 크기 비교 >, =, < ──────
+// 분수 모양: { n, d } 또는 대분수 { w, n, d } (w = 자연수 부분)
+// 정답을 저장하지 않고 두 분수의 크기로 채점합니다.
+const improper = (f) => ({ n: (f.w || 0) * f.d + f.n, d: f.d });
+
+export function mixedHtml(f) {
+  return f.w ? `<span class="mixed"><span class="whole">${esc(f.w)}</span>${fracHtml(f.n, f.d)}</span>` : fracHtml(f.n, f.d);
+}
+
+/** 교사 폼의 "2 1/7" 또는 "85/2"를 분수로 */
+export function parseMixedText(s) {
+  const m = String(s ?? '').trim().match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+  if (!m || Number(m[3]) === 0) return null;
+  const f = { n: Number(m[2]), d: Number(m[3]) };
+  if (m[1] && Number(m[1]) > 0) f.w = Number(m[1]);
+  return f;
+}
+const mixedText = (f) => (f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
+
+export function compareSymbol(a, b) {
+  const x = improper(a);
+  const y = improper(b);
+  const diff = x.n * y.d - y.n * x.d;
+  return diff > 0 ? '>' : diff < 0 ? '<' : '=';
+}
+
+registerType({
+  id: 'compareFractions',
+  label: '분수 크기 비교 (>, =, <)',
+  input: 'symbol',
+  symbols: ['>', '=', '<'],
+  slotCount: () => 1,
+  problemHtml: ({ problem: { a } }) => mixedHtml(a),
+  problemAfterHtml: ({ problem: { b } }) => mixedHtml(b),
+  // 이미 맞힌 문항은 맞힌 기호를 동그라미에 보여 줌
+  doneHtml: ({ problem: { a, b } }) => `<span class="syms"><span class="symbtn on">${esc(compareSymbol(a, b))}</span></span>`,
+  async grade(item, inputs) {
+    const v = String(inputs[0] ?? '').trim();
+    if (!v) return no('empty');
+    return v === compareSymbol(item.problem.a, item.problem.b) ? ok : no('wrong');
+  },
+  defaultHint: '자연수 부분부터 비교하거나, 가분수로 바꾸고 통분해서 분자를 비교해 보세요.',
+  nearMiss: {},
+  editor: {
+    fields: [
+      { key: 'a', label: '왼쪽 분수', placeholder: '2 1/7 또는 85/2' },
+      { key: 'b', label: '오른쪽 분수', placeholder: '1 7/8' },
+    ],
+    toForm: (item) => ({ a: mixedText(item.problem.a), b: mixedText(item.problem.b) }),
+    async build(v) {
+      const a = parseMixedText(v.a);
+      const b = parseMixedText(v.b);
+      if (!a || !b) throw new Error('분수를 3/4 또는 대분수는 2 1/7처럼 적어 주세요.');
+      return { problem: { a, b }, slots: 1 };
     },
   },
 });

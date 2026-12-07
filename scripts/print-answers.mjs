@@ -4,6 +4,9 @@ import { writeFileSync } from 'node:fs';
 import { SEED_WORKSHEETS, seedAnswer } from '../public/js/seed-data.js';
 import { circled } from '../public/js/grading/grade.js';
 import { lcm } from '../public/js/grading/math.js';
+import { compareSymbol } from '../public/js/grading/types.js';
+
+const ft = (f) => (f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
 
 const lines = [
   '# 예시 학습지 정답 확인표',
@@ -19,6 +22,9 @@ for (const ws of SEED_WORKSHEETS) {
     zp355tgz: '정답지 없음 → 약수를 직접 계산',
     u80z415c: '정답지 있음 (_1.pdf) · 규칙 채점이라 다른 답도 맞음',
     xmy9p5w3: '정답지 있음 (_1.pdf) · 규칙 채점',
+    jupv49gd: '정답지 있음 (_1.pdf) · 두 분수 크기로 채점 (정답지와 일치 확인)',
+    y8k4h0ud: '정답지 있음 (_1.pdf) · 두 분수 크기로 채점 (정답지와 일치 확인)',
+    zdhknyjj: '정답지 있음 (_1.pdf) · 두 분수 크기로 채점 (정답지와 일치 확인)',
   }[ws.id];
   lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
   for (const it of ws.items) {
@@ -35,6 +41,9 @@ for (const ws of SEED_WORKSHEETS) {
       const { f } = it.problem;
       const ex = [2, 3, 4].map((k) => `${f.n * k}/${f.d * k}`).join(', ');
       lines.push(`| ${no} | ${f.n}/${f.d} | 예: ${ex} | 크기 같음 + 서로 다름 + 원래 분수와 다름 (3개) |`);
+    } else if (it.type === 'compareFractions') {
+      const { a, b } = it.problem;
+      lines.push(`| ${no} | ${ft(a)} ○ ${ft(b)} | **${compareSymbol(a, b)}** | 두 분수 크기 비교 |`);
     }
   }
   lines.push('');

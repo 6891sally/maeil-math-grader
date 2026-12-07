@@ -195,3 +195,25 @@ describe('학습지 목록(seed-data)의 미리 만든 해시', async () => {
     assert.equal(r.correct, true);
   });
 });
+
+describe('compareFractions (분수 크기 비교)', () => {
+  const t = getType('compareFractions');
+  const item = (a, b) => ({ no: 2, type: 'compareFractions', problem: { a, b }, slots: 1 });
+  test('진분수·가분수·대분수 비교', async () => {
+    assert.equal((await gradeItem(item({ n: 2, d: 5 }, { n: 3, d: 7 }), ['<'], ctx)).correct, true);
+    assert.equal((await gradeItem(item({ n: 2, d: 5 }, { n: 3, d: 7 }), ['>'], ctx)).reason, 'wrong');
+    assert.equal((await gradeItem(item({ w: 3, n: 1, d: 4 }, { n: 13, d: 4 }), ['='], ctx)).correct, true);
+    assert.equal((await gradeItem(item({ w: 2, n: 1, d: 3 }, { n: 9, d: 5 }), ['>'], ctx)).correct, true);
+  });
+  test('빈 칸', async () => {
+    assert.equal((await gradeItem(item({ n: 1, d: 2 }, { n: 1, d: 3 }), [''], ctx)).reason, 'empty');
+    assert.equal(hasBlank(item({ n: 1, d: 2 }, { n: 1, d: 3 }), ['']), true);
+    assert.equal(hasBlank(item({ n: 1, d: 2 }, { n: 1, d: 3 }), ['>']), false);
+  });
+  test('교사 폼: 대분수 "3 2/5"와 가분수 "17/5"', async () => {
+    const built = await t.editor.build({ a: '3 2/5', b: '17/5' });
+    assert.deepEqual(built, { problem: { a: { w: 3, n: 2, d: 5 }, b: { n: 17, d: 5 } }, slots: 1 });
+    assert.deepEqual(t.editor.toForm(built), { a: '3 2/5', b: '17/5' });
+    await assert.rejects(t.editor.build({ a: '3/0', b: '1/2' }));
+  });
+});

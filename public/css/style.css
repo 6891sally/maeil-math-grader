@@ -132,6 +132,19 @@ input { font-family: inherit; }
 .fin { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .fin .bar { width: 76px; height: 3px; background: var(--ink); border-radius: 2px; }
 .fin .in { width: 70px; height: 48px; font-size: 26px; }
+.mixed { display: inline-flex; align-items: center; gap: 2px; }
+.mixed .whole { font-size: 30px; }
+.item .row:has(.syms) { flex-wrap: nowrap; gap: 4px; }
+.syms { display: inline-flex; flex-shrink: 0; gap: 5px; margin: 0 4px; padding: 3px; border-radius: 30px; border: 3px solid transparent; }
+.syms:has(input.need) { border-color: var(--red); animation: shake 0.3s; }
+.symbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 48px; height: 48px; border-radius: 50%; border: 3px solid #cfc3ad; background: #fffdf8;
+  font: inherit; font-size: 30px; line-height: 1; color: var(--ink); cursor: pointer; padding: 0;
+}
+.symbtn.on { border-color: var(--blue); background: var(--blue); color: #fff; }
+.symbtn:disabled:not(.on) { opacity: 0.25; cursor: default; }
+.item.correct .symbtn.on { border-color: var(--green); background: var(--green); }
 .done-label { font-size: 22px; color: var(--green); }
 
 .feedback { margin-top: 10px; font-size: 19px; border-radius: 12px; padding: 8px 12px; }
@@ -186,6 +199,9 @@ canvas.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 21; 
   .in { width: 62px; height: 50px; font-size: 24px; }
   .fin .in { width: 60px; }
   .fin .bar { width: 64px; }
+  .symbtn { width: 42px; height: 42px; font-size: 24px; }
+  .syms { gap: 3px; margin: 0 2px; }
+  .mixed .whole { font-size: 26px; }
 }
 @media (max-width: 640px) {
   .items { grid-template-columns: 1fr; }

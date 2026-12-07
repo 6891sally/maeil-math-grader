@@ -11,6 +11,7 @@ import { evalExpr, divisors } from './grading/math.js';
 import { hashAnswer } from './grading/hash.js';
 
 const F = (n, d) => ({ n, d });
+const M = (w, n, d) => ({ w, n, d }); // 대분수 w n/d
 
 export const SEED_WORKSHEETS = [
   {
@@ -70,6 +71,49 @@ export const SEED_WORKSHEETS = [
       [6, F(7, 8), F(1, 2)], [7, F(1, 4), F(2, 5)], [8, F(5, 6), F(1, 5)], [9, F(8, 9), F(3, 8)],
       [10, F(2, 7), F(1, 5)], [11, F(3, 4), F(6, 7)], [12, F(2, 5), F(6, 7)],
     ].map(([no, a, b]) => ({ no, type: 'fractionPairLCD', problem: { a, b }, slots: 2 })),
+  },
+  {
+    id: 'jupv49gd',
+    semester: '5-1',
+    unitNo: 4,
+    unitName: '약분과 통분',
+    title: '분수의 크기 비교 (진분수, 가분수)',
+    instruction: '두 분수의 크기를 비교하여 >, =, < 중 알맞은 것을 고르세요.',
+    order: 42,
+    items: [
+      [2, F(1, 14), F(1, 13)], [3, F(16, 3), F(68, 6)], [4, F(3, 14), F(1, 2)], [5, F(12, 6), F(40, 4)],
+      [6, F(1, 13), F(3, 8)], [7, F(75, 4), F(86, 7)], [8, F(1, 4), F(1, 9)], [9, F(49, 8), F(57, 7)],
+      [10, F(36, 2), F(53, 7)], [11, F(5, 14), F(1, 10)], [12, F(3, 8), F(1, 2)],
+    ].map(([no, a, b]) => ({ no, type: 'compareFractions', problem: { a, b }, slots: 1 })),
+  },
+  {
+    id: 'y8k4h0ud',
+    semester: '5-1',
+    unitNo: 4,
+    unitName: '약분과 통분',
+    title: '분수의 크기 비교 (대분수)',
+    instruction: '두 분수의 크기를 비교하여 >, =, < 중 알맞은 것을 고르세요.',
+    order: 43,
+    items: [
+      [2, M(8, 1, 2), M(8, 2, 3)], [3, M(6, 2, 3), M(6, 1, 2)], [4, M(1, 5, 7), M(1, 1, 2)],
+      [5, M(2, 5, 6), M(2, 2, 5)], [6, M(1, 2, 4), M(5, 3, 7)], [7, M(3, 1, 7), M(3, 3, 6)],
+      [8, M(1, 6, 8), M(4, 3, 4)], [9, M(1, 4, 8), M(8, 4, 5)], [10, M(5, 4, 6), M(5, 2, 3)],
+      [11, M(4, 1, 2), M(4, 3, 5)], [12, M(9, 3, 4), M(9, 1, 2)],
+    ].map(([no, a, b]) => ({ no, type: 'compareFractions', problem: { a, b }, slots: 1 })),
+  },
+  {
+    id: 'zdhknyjj',
+    semester: '5-1',
+    unitNo: 4,
+    unitName: '약분과 통분',
+    title: '분수의 크기 비교 (혼합)',
+    instruction: '두 분수의 크기를 비교하여 >, =, < 중 알맞은 것을 고르세요.',
+    order: 44,
+    items: [
+      [2, M(9, 1, 5), F(15, 6)], [3, F(10, 2), M(7, 3, 7)], [4, F(8, 3), M(8, 3, 4)], [5, M(3, 1, 2), F(20, 5)],
+      [6, F(15, 7), M(6, 4, 6)], [7, M(6, 1, 3), F(15, 8)], [8, M(7, 2, 9), F(9, 4)], [9, F(16, 6), M(3, 1, 4)],
+      [10, F(8, 7), M(2, 7, 9)], [11, F(10, 3), M(2, 3, 6)], [12, M(2, 1, 6), F(18, 7)],
+    ].map(([no, a, b]) => ({ no, type: 'compareFractions', problem: { a, b }, slots: 1 })),
   },
 ];
 

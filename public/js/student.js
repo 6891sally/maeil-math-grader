@@ -188,6 +188,11 @@ function setMsg(text, bad = false) {
 const numInput = (cls = '') =>
   `<input class="in ${cls}" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="6">`;
 
+const symInput = (symbols) =>
+  `<span class="syms"><input type="hidden">${symbols
+    .map((v) => `<button type="button" class="symbtn" data-v="${esc(v)}" aria-label="${esc(v)}">${esc(v)}</button>`)
+    .join('')}</span>`;
+
 function renderItems() {
   const p = currentProgress();
   $('items').innerHTML = state.ws.items
@@ -198,11 +203,13 @@ function renderItems() {
       const n = t.slotCount(item);
       let inputs;
       if (status === 'correct' && !state.shown[item.no]) {
-        inputs = '<span class="done-label">맞았어요</span>';
+        inputs = t.doneHtml?.(item) ?? '<span class="done-label">맞았어요</span>';
       } else {
         const one = t.input === 'fraction'
           ? () => `<span class="fin">${numInput()}<span class="bar"></span>${numInput()}</span>`
-          : () => numInput(item.type === 'number' ? 'wide' : '');
+          : t.input === 'symbol'
+            ? () => symInput(t.symbols)
+            : () => numInput(item.type === 'number' ? 'wide' : '');
         inputs = `<span class="answers">${Array.from({ length: n }, one).join(`<span class="sep">${t.separator ?? ','}</span>`)}</span>`;
       }
       let fb = '';
@@ -212,7 +219,7 @@ function renderItems() {
       }
       const mark = status === 'correct' ? '<span class="check">✓</span>' : '';
       return `<div class="item ${status}" data-no="${item.no}">${mark}
-        <div class="row"><span class="no">${circled(item.no)}</span>${t.problemHtml(item)}${inputs}</div>${fb}</div>`;
+        <div class="row"><span class="no">${circled(item.no)}</span>${t.problemHtml(item)}${inputs}${t.problemAfterHtml?.(item) ?? ''}</div>${fb}</div>`;
     })
     .join('');
 
@@ -220,7 +227,7 @@ function renderItems() {
   for (const [no, vals] of Object.entries(state.shown)) {
     const el = itemEl(no);
     fillInputs(el, vals);
-    el.querySelectorAll('input').forEach((i) => (i.disabled = true));
+    el.querySelectorAll('input, .symbtn').forEach((i) => (i.disabled = true));
   }
 }
 
@@ -238,7 +245,23 @@ function readInputs(item) {
 function fillInputs(el, vals) {
   const flat = vals.flatMap((v) => (typeof v === 'object' ? [v.n, v.d] : [v]));
   el.querySelectorAll('input').forEach((i, k) => (i.value = flat[k] ?? ''));
+  el.querySelectorAll('.syms').forEach(syncSym);
 }
+
+// 기호 고르기 (>, =, <): 숨은 칸에 값을 넣고 버튼 색을 바꿈
+function syncSym(box) {
+  const v = box.querySelector('input').value;
+  box.querySelectorAll('.symbtn').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+}
+$('items').addEventListener('click', (e) => {
+  const b = e.target.closest('.symbtn');
+  if (!b || b.disabled) return;
+  const box = b.closest('.syms');
+  const input = box.querySelector('input');
+  input.value = b.dataset.v;
+  input.classList.remove('need');
+  syncSym(box);
+});
 
 // 숫자만 남기고, '다음' 키를 누르면 다음 칸으로
 $('items').addEventListener('input', (e) => {
@@ -285,7 +308,8 @@ async function submit() {
   }
   if (firstBlank) {
     setMsg('빈 칸을 모두 채워 주세요.', true);
-    firstBlank.focus();
+    if (firstBlank.type === 'hidden') firstBlank.closest('.item').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else firstBlank.focus();
     return;
   }
 
