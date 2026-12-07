@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// ─────────────────────────────────────────────────────────────
+// 보안 규칙
+// 배포 전에 아래 PASTE_TEACHER_UID 를 교사 계정의 uid로 바꾸세요.
+// (Firebase 콘솔 → Authentication → 사용자 → teacher@class.local 의 '사용자 UID')
+// 'emulator-teacher' 는 로컬 에뮬레이터 전용 uid예요. 실제 서비스에서는
+// 아무도 이 uid를 만들 수 없어서 그대로 두어도 안전해요.
+// ─────────────────────────────────────────────────────────────
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isTeacher() {
+      return signedIn() && request.auth.uid in ['PASTE_TEACHER_UID', 'emulator-teacher'];
+    }
+    function validStudentNo(n) {
+      return n is int && n >= 1 && n <= 60;
+    }
+
+    // 학생 명단 (한 문서): 모두 읽기, 교사만 쓰기
+    match /config/{docId} {
+      allow read: if signedIn();
+      allow write: if isTeacher();
+    }
+
+    // 학습지: 공개된 것만 학생이 읽기, 교사는 전부 읽고 쓰기
+    // (number·numberList 정답은 해시로만 들어 있어요)
+    match /worksheets/{wsId} {
+      allow read: if isTeacher() || (signedIn() && resource.data.published == true);
+      allow write: if isTeacher();
+    }
+
+    // 진행 상황: progress/{wsId}_{studentNo}
+    match /progress/{pid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['wsId', 'studentNo', 'items', 'submits', 'done', 'firstAt', 'doneAt', 'updatedAt', 'uid'])
+        && request.resource.data.wsId is string
+        && validStudentNo(request.resource.data.studentNo)
+        && pid == request.resource.data.wsId + '_' + string(request.resource.data.studentNo)
+        && request.resource.data.items is map
+        && request.resource.data.done is bool
+        && request.resource.data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/worksheets/$(request.resource.data.wsId));
+      allow delete: if isTeacher();
+    }
+
+    // 오답 기록: 학생은 추가만, 읽기·삭제는 교사만
+    match /attempts/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['wsId', 'studentNo', 'at', 'uid', 'wrong'])
+        && request.resource.data.wsId is string
+        && validStudentNo(request.resource.data.studentNo)
+        && request.resource.data.wrong is list
+        && request.resource.data.wrong.size() <= 60
+        && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if isTeacher();
+    }
+  }
+}

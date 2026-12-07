@@ -1,0 +1,8 @@
+node_modules/
+*-debug.log
+.firebase/
+
+# 공개 저장소에 올리지 않는 파일 (학습지 원본·정답)
+samples/
+정답확인.md
+tests/local/

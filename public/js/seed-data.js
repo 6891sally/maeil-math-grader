@@ -1,0 +1,103 @@
+// 예시 학습지 (samples/ 폴더의 매일수학 학습지)
+// 문제만 적혀 있습니다. 정답은 문제에서 계산해서 '해시'로만 저장합니다.
+//   number     → 식을 계산 (evalExpr)
+//   numberList → 약수를 계산 (divisorsOf)
+//   분수 유형  → 정답 저장 없이 규칙으로 채점
+// ①번은 학습지에 풀이 예시로 나와 있어서 넣지 않았습니다.
+
+import { evalExpr, divisors } from './grading/math.js';
+import { hashAnswer } from './grading/hash.js';
+
+const F = (n, d) => ({ n, d });
+
+export const SEED_WORKSHEETS = [
+  {
+    id: 'nz9ppoz6',
+    semester: '5-1',
+    unitNo: 1,
+    unitName: '자연수의 혼합 계산',
+    title: '덧셈, 뺄셈, 곱셈, 나눗셈의 혼합 계산',
+    instruction: '계산을 하세요.',
+    order: 10,
+    items: [
+      [2, '30 − 56 ÷ 7 + 2 × 9 ='],
+      [3, '3 + 7 × 6 ÷ 2 − 5 ='],
+      [4, '80 ÷ 4 × 3 + 5 − 1 ='],
+      [5, '72 × 3 ÷ 8 + 3 − 8 ='],
+      [6, '42 ÷ 6 × 5 + 1 − 7 ='],
+      [7, '40 × 6 ÷ 4 + 7 − 2 ='],
+      [8, '62 × 2 ÷ 4 + 6 − 3 ='],
+    ].map(([no, text]) => ({ no, type: 'number', problem: { text } })),
+  },
+  {
+    id: 'zp355tgz',
+    semester: '5-1',
+    unitNo: 2,
+    unitName: '약수와 배수',
+    title: '약수 구하기',
+    instruction: '약수를 작은 순서로 구하세요.',
+    order: 20,
+    items: [
+      [2, 82], [3, 7], [4, 4], [5, 95], [6, 45], [7, 38],
+      [8, 87], [9, 33], [10, 27], [11, 28], [12, 93],
+    ].map(([no, n]) => ({ no, type: 'numberList', problem: { text: `${n}의 약수` }, divisorsOf: n })),
+  },
+  {
+    id: 'u80z415c',
+    semester: '5-1',
+    unitNo: 4,
+    unitName: '약분과 통분',
+    title: '크기가 같은 분수 만들기',
+    instruction: '다음 분수와 크기가 같은 분수를 3개 만드세요.',
+    order: 40,
+    items: [
+      [2, F(1, 5)], [3, F(1, 8)], [4, F(4, 5)], [5, F(7, 8)], [6, F(3, 4)], [7, F(1, 7)],
+      [8, F(5, 6)], [9, F(1, 3)], [10, F(1, 6)], [11, F(8, 9)], [12, F(1, 4)],
+    ].map(([no, f]) => ({ no, type: 'equivalentFractions', problem: { f }, slots: 3 })),
+  },
+  {
+    id: 'xmy9p5w3',
+    semester: '5-1',
+    unitNo: 4,
+    unitName: '약분과 통분',
+    title: '분수 통분하기',
+    instruction: '최소공배수를 공통분모로 하여 두 분수를 통분하세요.',
+    order: 41,
+    items: [
+      [2, F(1, 3), F(1, 2)], [3, F(3, 8), F(3, 6)], [4, F(1, 7), F(2, 3)], [5, F(4, 8), F(4, 5)],
+      [6, F(7, 8), F(1, 2)], [7, F(1, 4), F(2, 5)], [8, F(5, 6), F(1, 5)], [9, F(8, 9), F(3, 8)],
+      [10, F(2, 7), F(1, 5)], [11, F(3, 4), F(6, 7)], [12, F(2, 5), F(6, 7)],
+    ].map(([no, a, b]) => ({ no, type: 'fractionPairLCD', problem: { a, b }, slots: 2 })),
+  },
+];
+
+/** 시드 문항의 정답(정리된 문자열)을 계산합니다. 분수 유형은 null. */
+export function seedAnswer(item) {
+  if (item.type === 'number') return String(evalExpr(item.problem.text));
+  if (item.type === 'numberList') return divisors(item.divisorsOf).join(',');
+  return null;
+}
+
+/** Firestore에 저장할 모양으로 바꿉니다 (정답 → 해시, 평문은 버림). */
+export async function buildSeedWorksheet(ws) {
+  const items = [];
+  for (const it of ws.items) {
+    const out = { no: it.no, type: it.type, problem: it.problem, hint: '' };
+    const ans = seedAnswer(it);
+    if (ans !== null) {
+      out.answerHash = await hashAnswer(ws.id, it.no, ans);
+      out.slots = it.type === 'numberList' ? ans.split(',').length : 1;
+    } else {
+      out.slots = it.slots;
+    }
+    items.push(out);
+  }
+  const { id, semester, unitNo, unitName, title, instruction, order } = ws;
+  return { id, data: { semester, unitNo, unitName, title, instruction, order, published: true, items } };
+}
+
+export function seedRoster(count = 20) {
+  const students = {};
+  for (let i = 1; i <= count; i++) students[i] = `${i}번 학생`;
+  return { students };
+}

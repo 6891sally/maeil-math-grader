@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>매일수학 채점 · 선생님</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/teacher.css" />
+</head>
+<body class="teacher">
+  <!-- 로그인 -->
+  <main id="login" class="screen" hidden>
+    <div class="login-box">
+      <h1>선생님 화면</h1>
+      <p>비밀번호를 입력해 주세요.</p>
+      <form id="loginForm">
+        <input id="pin" class="in pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" />
+        <button class="btn" type="submit">들어가기</button>
+      </form>
+      <p id="loginMsg" class="bad-text"></p>
+      <a class="teacher-link" href="index.html">학생 화면으로</a>
+    </div>
+  </main>
+
+  <!-- 교사 메인 -->
+  <main id="app" class="screen wide" hidden>
+    <div class="topbar">
+      <h1>매일수학 채점 · 선생님</h1>
+      <span id="envBadge" class="env"></span>
+      <button class="btn ghost small" id="logoutBtn">나가기</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="board" class="on">제출 현황</button>
+      <button data-tab="student">학생별 기록</button>
+      <button data-tab="sheets">학습지 관리</button>
+      <button data-tab="roster">학생 명단</button>
+      <button data-tab="data">내보내기 · 예시</button>
+    </nav>
+
+    <!-- 1~4. 제출 현황판 -->
+    <section id="tab-board" class="tab">
+      <div class="toolbar">
+        <select id="boardWs" class="sel"></select>
+        <span class="legend">
+          <i class="c green"></i>한 번에 맞음 <i class="c yellow"></i>다시 풀어서 맞음
+          <i class="c red"></i>아직 틀림 <i class="c gray"></i>아직 안 냄
+        </span>
+      </div>
+      <div class="board-wrap"><table id="boardTable" class="board"></table></div>
+      <div class="two-col">
+        <div class="panel">
+          <h3>미제출 학생 <span id="missingCount" class="pill"></span></h3>
+          <div id="missingList" class="chips"></div>
+        </div>
+        <div class="panel">
+          <h3>문항별 오답률 <small>(첫 시도 기준 · 막대를 누르면 자주 나온 오답)</small></h3>
+          <div id="rateBars"></div>
+        </div>
+      </div>
+      <div class="panel" id="wrongPanel" hidden>
+        <h3 id="wrongTitle"></h3>
+        <div id="wrongList"></div>
+      </div>
+    </section>
+
+    <!-- 5. 학생별 기록 -->
+    <section id="tab-student" class="tab" hidden>
+      <div class="toolbar"><select id="stuSel" class="sel"></select></div>
+      <div class="board-wrap"><table id="stuTable" class="plain"></table></div>
+    </section>
+
+    <!-- 6. 학습지 관리 -->
+    <section id="tab-sheets" class="tab" hidden>
+      <div class="panel">
+        <h3>학습지 목록</h3>
+        <table id="sheetTable" class="plain"></table>
+        <button class="btn small" id="newSheetBtn">+ 새 학습지</button>
+      </div>
+      <form class="panel" id="sheetForm" hidden>
+        <h3 id="formTitle">새 학습지</h3>
+        <div class="form-grid">
+          <label>답안지 번호 (차시 ID)<input name="id" class="tin" placeholder="xmy9p5w3" required /></label>
+          <label>학기<select name="semester" class="tin"><option value="5-1">5학년 1학기</option><option value="5-2">5학년 2학기</option></select></label>
+          <label>단원 번호<input name="unitNo" class="tin" inputmode="numeric" placeholder="4" required /></label>
+          <label>단원 이름<input name="unitName" class="tin" placeholder="약분과 통분" required /></label>
+          <label>제목 (학생에게 보이는 이름)<input name="title" class="tin" placeholder="분수 통분하기" required /></label>
+          <label>순서<input name="order" class="tin" inputmode="numeric" placeholder="41" /></label>
+          <label class="full">안내 문구<input name="instruction" class="tin" placeholder="최소공배수를 공통분모로 하여 두 분수를 통분하세요." /></label>
+        </div>
+        <h4>문항</h4>
+        <p class="note" id="editNote" hidden>정답 칸을 비워 두면 저장된 정답(해시)을 그대로 써요. 정답은 저장할 때 해시로 바뀌어서 다시 볼 수 없어요.</p>
+        <div id="itemRows"></div>
+        <button type="button" class="btn ghost small" id="addItemBtn">+ 문항 추가</button>
+        <div class="form-actions">
+          <label class="check-label"><input type="checkbox" name="published" checked /> 학생에게 공개</label>
+          <button type="button" class="btn ghost" id="cancelFormBtn">취소</button>
+          <button class="btn" type="submit">저장하기</button>
+        </div>
+        <p id="formMsg" class="bad-text"></p>
+      </form>
+    </section>
+
+    <!-- 7. 학생 명단 -->
+    <section id="tab-roster" class="tab" hidden>
+      <div class="panel">
+        <h3>학생 명단</h3>
+        <div id="rosterRows" class="roster-grid"></div>
+        <div class="form-actions">
+          <button class="btn ghost small" id="addStuBtn">+ 학생 추가</button>
+          <button class="btn ghost small" id="delStuBtn">− 마지막 번호 빼기</button>
+          <button class="btn" id="saveRosterBtn">명단 저장</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. 내보내기 · 예시 -->
+    <section id="tab-data" class="tab" hidden>
+      <div class="panel">
+        <h3>전체 기록 CSV 내보내기</h3>
+        <p class="note">엑셀에서 바로 열 수 있어요.</p>
+        <button class="btn blue" id="csvBtn">CSV 내려받기</button>
+      </div>
+      <div class="panel">
+        <h3>예시 학습지 넣기</h3>
+        <p class="note">samples 폴더의 매일수학 학습지 4개(혼합 계산, 약수, 크기가 같은 분수, 통분)와 임시 학생 명단(1~20번)을 넣어요. 이미 있는 같은 학습지는 덮어써요.</p>
+        <button class="btn ghost" id="seedBtn">예시 학습지 넣기</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="loading" class="loading">잠시만 기다려 주세요…</div>
+  <script type="module" src="js/teacher.js"></script>
+</body>
+</html>

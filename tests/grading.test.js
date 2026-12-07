@@ -1,0 +1,182 @@
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+
+import { normalizeInt, normalizeFraction } from '../public/js/grading/normalize.js';
+import { hashAnswer } from '../public/js/grading/hash.js';
+import { evalExpr, divisors, lcm } from '../public/js/grading/math.js';
+import { gradeItem, hasBlank, feedbackFor, circled, listNos, getType } from '../public/js/grading/grade.js';
+
+const WS = 'test1234';
+const ctx = { worksheetId: WS };
+const fr = (n, d) => ({ n: String(n), d: String(d) });
+
+describe('입력값 정리', () => {
+  test('공백·전각 숫자·쉼표·앞자리 0', () => {
+    assert.equal(normalizeInt(' 40 '), '40');
+    assert.equal(normalizeInt('４０'), '40');
+    assert.equal(normalizeInt('1,000'), '1000');
+    assert.equal(normalizeInt('007'), '7');
+    assert.equal(normalizeInt('0'), '0');
+    assert.equal(normalizeInt(''), null);
+    assert.equal(normalizeInt('4a'), null);
+    assert.equal(normalizeInt('-3'), null);
+  });
+  test('분수: 분모 0이나 빈 칸은 null', () => {
+    assert.deepEqual(normalizeFraction(fr(' ２ ', '6')), { n: 2, d: 6 });
+    assert.equal(normalizeFraction(fr('1', '0')), null);
+    assert.equal(normalizeFraction(fr('', '3')), null);
+  });
+});
+
+describe('수학 도우미', () => {
+  test('혼합 계산은 ×, ÷ 먼저 앞에서부터', () => {
+    assert.equal(evalExpr('60 − 72 ÷ 8 + 3 × 2 ='), 57); // 학습지 ① 예시
+    assert.equal(evalExpr('90 ÷ 5 × 2 + 4 − 3'), 37);
+    assert.equal(evalExpr('(3 + 5) × 2'), 16);
+    assert.equal(evalExpr('7 ÷ 2'), null); // 자연수가 아님
+    assert.equal(evalExpr('3 + '), null);
+  });
+  test('약수와 최소공배수', () => {
+    assert.deepEqual(divisors(26), [1, 2, 13, 26]);
+    assert.equal(lcm(8, 5), 40);
+    assert.equal(lcm(8, 2), 8);
+  });
+});
+
+describe('number', () => {
+  const item = { no: 2, type: 'number', problem: { text: '20 − 12 ÷ 4 + 3 × 5 =' }, slots: 1 };
+  test('정답 해시와 같으면 맞음, 정리 후 비교', async () => {
+    item.answerHash = await hashAnswer(WS, 2, '32');
+    assert.deepEqual(await gradeItem(item, ['32'], ctx), { correct: true, reason: null });
+    assert.equal((await gradeItem(item, ['３２ '], ctx)).correct, true);
+    assert.equal((await gradeItem(item, ['032'], ctx)).correct, true);
+    assert.deepEqual(await gradeItem(item, ['33'], ctx), { correct: false, reason: 'wrong' });
+    assert.deepEqual(await gradeItem(item, [''], ctx), { correct: false, reason: 'empty' });
+  });
+  test('같은 정답이라도 차시·문항이 다르면 해시가 다름', async () => {
+    assert.notEqual(await hashAnswer(WS, 2, '40'), await hashAnswer(WS, 3, '40'));
+    assert.notEqual(await hashAnswer(WS, 2, '40'), await hashAnswer('other', 2, '40'));
+  });
+});
+
+describe('numberList', () => {
+  const item = { no: 6, type: 'numberList', problem: { text: '18의 약수' }, slots: 6 };
+  test('작은 순서대로 모두 맞으면 맞음', async () => {
+    item.answerHash = await hashAnswer(WS, 6, '1,2,3,6,9,18');
+    const r = await gradeItem(item, ['1', '2', '3', '6', '9', '18'], ctx);
+    assert.deepEqual(r, { correct: true, reason: null });
+  });
+  test('수는 맞는데 순서가 틀리면 reason: order', async () => {
+    const r = await gradeItem(item, ['18', '1', '2', '3', '6', '9'], ctx);
+    assert.deepEqual(r, { correct: false, reason: 'order' });
+    assert.equal(feedbackFor(item, r.reason).kind, 'near');
+    assert.equal(feedbackFor(item, r.reason).text, '작은 수부터 순서대로 써 볼까요?');
+  });
+  test('수가 틀리면 순서와 상관없이 wrong', async () => {
+    assert.equal((await gradeItem(item, ['1', '2', '3', '6', '9', '17'], ctx)).reason, 'wrong');
+    assert.equal((await gradeItem(item, ['17', '1', '2', '3', '6', '9'], ctx)).reason, 'wrong');
+    assert.equal((await gradeItem(item, ['1', '1', '3', '6', '9', '18'], ctx)).reason, 'wrong');
+  });
+  test('빈 칸이 있으면 empty', async () => {
+    assert.equal((await gradeItem(item, ['1', '2', '', '6', '9', '18'], ctx)).reason, 'empty');
+  });
+});
+
+describe('fractionPairLCD', () => {
+  const item = { no: 5, type: 'fractionPairLCD', problem: { a: { n: 6, d: 8 }, b: { n: 5, d: 6 } }, slots: 2 };
+  test('최소공배수 24로 통분하면 맞음', async () => {
+    assert.deepEqual(await gradeItem(item, [fr(18, 24), fr(20, 24)], ctx), { correct: true, reason: null });
+  });
+  test('크기는 맞는데 공통분모가 최소공배수가 아니면 notLCD', async () => {
+    const r = await gradeItem(item, [fr(36, 48), fr(40, 48)], ctx); // 두 분모를 곱한 답
+    assert.deepEqual(r, { correct: false, reason: 'notLCD' });
+    assert.equal(feedbackFor(item, r.reason).text, '크기는 맞아요! 그런데 공통분모를 최소공배수로 해 볼까요?');
+  });
+  test('기약분수로 줄인 더 작은 공통분모(12)도 학습지 기준 notLCD', async () => {
+    assert.equal((await gradeItem(item, [fr(9, 12), fr(10, 12)], ctx)).reason, 'notLCD');
+  });
+  test('크기는 맞지만 분모가 서로 다르면 notCommon', async () => {
+    assert.equal((await gradeItem(item, [fr(18, 24), fr(5, 6)], ctx)).reason, 'notCommon');
+  });
+  test('크기가 다르면 notEqual (분자만 바꾸지 않은 실수)', async () => {
+    assert.equal((await gradeItem(item, [fr(6, 24), fr(5, 24)], ctx)).reason, 'notEqual');
+  });
+  test('한쪽 분모가 이미 최소공배수면 원래 분수 그대로도 맞음 (5/6, 1/3 → 5/6, 2/6)', async () => {
+    const it = { no: 6, type: 'fractionPairLCD', problem: { a: { n: 5, d: 6 }, b: { n: 1, d: 3 } }, slots: 2 };
+    assert.equal((await gradeItem(it, [fr(5, 6), fr(2, 6)], ctx)).correct, true);
+    assert.equal((await gradeItem(it, [fr(10, 12), fr(4, 12)], ctx)).reason, 'notLCD');
+  });
+  test('분모 0, 빈 칸은 empty', async () => {
+    assert.equal((await gradeItem(item, [fr(18, 0), fr(20, 24)], ctx)).reason, 'empty');
+  });
+});
+
+describe('equivalentFractions', () => {
+  const item = { no: 2, type: 'equivalentFractions', problem: { f: { n: 2, d: 7 } }, slots: 3 };
+  test('분모·분자에 2, 3, 4를 곱한 답', async () => {
+    assert.equal((await gradeItem(item, [fr(4, 14), fr(6, 21), fr(8, 28)], ctx)).correct, true);
+  });
+  test('정답지에 없는 다른 답도 맞음', async () => {
+    assert.equal((await gradeItem(item, [fr(10, 35), fr(20, 70), fr(200, 700)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [fr(40, 140), fr(4, 14), fr(14, 49)], ctx)).correct, true); // 순서 상관없음
+    const half = { no: 1, type: 'equivalentFractions', problem: { f: { n: 1, d: 2 } }, slots: 3 };
+    assert.equal((await gradeItem(half, [fr(5, 10), fr(50, 100), fr(6, 12)], ctx)).correct, true);
+  });
+  test('원래 분수보다 간단한 분수(약분)도 크기가 같으면 맞음', async () => {
+    const it = { no: 1, type: 'equivalentFractions', problem: { f: { n: 4, d: 8 } }, slots: 3 };
+    assert.equal((await gradeItem(it, [fr(1, 2), fr(2, 4), fr(8, 16)], ctx)).correct, true);
+  });
+  test('크기가 다르면 notEqual', async () => {
+    assert.equal((await gradeItem(item, [fr(4, 14), fr(6, 21), fr(8, 29)], ctx)).reason, 'notEqual');
+    assert.equal((await gradeItem(item, [fr(4, 7), fr(6, 21), fr(8, 28)], ctx)).reason, 'notEqual'); // 분자만 곱함
+  });
+  test('원래 분수와 똑같으면 same', async () => {
+    assert.equal((await gradeItem(item, [fr(2, 7), fr(4, 14), fr(6, 21)], ctx)).reason, 'same');
+  });
+  test('서로 같은 분수가 있으면 duplicate', async () => {
+    const r = await gradeItem(item, [fr(4, 14), fr(4, 14), fr(6, 21)], ctx);
+    assert.equal(r.reason, 'duplicate');
+    assert.equal(feedbackFor(item, r.reason).kind, 'near');
+  });
+});
+
+describe('힌트·표시', () => {
+  test('교사 힌트가 있으면 기본 힌트 대신', () => {
+    const it = { type: 'number', hint: '나눗셈부터!' };
+    assert.equal(feedbackFor(it, 'wrong').text, '나눗셈부터!');
+    assert.equal(feedbackFor({ type: 'number', hint: '' }, 'wrong').text, getType('number').defaultHint);
+  });
+  test('거의 맞은 안내가 교사 힌트보다 먼저', () => {
+    const it = { type: 'fractionPairLCD', hint: '교사 힌트' };
+    assert.equal(feedbackFor(it, 'notLCD').kind, 'near');
+    assert.equal(feedbackFor(it, 'notEqual').text, '교사 힌트');
+  });
+  test('동그라미 번호', () => {
+    assert.equal(circled(3), '③');
+    assert.equal(circled(12), '⑫');
+    assert.equal(circled(21), '㉑');
+    assert.equal(listNos([3, 7, 10]), '③, ⑦, ⑩번');
+  });
+  test('빈 칸 확인', () => {
+    assert.equal(hasBlank({ type: 'fractionPairLCD', slots: 2 }, [fr(1, 2), fr('', 2)]), true);
+    assert.equal(hasBlank({ type: 'numberList', slots: 2 }, ['1', '2']), false);
+  });
+});
+
+describe('유형 등록부의 교사 편집기', () => {
+  test('number: 정답을 비우면 식을 계산해 해시로 저장', async () => {
+    const built = await getType('number').editor.build({ text: '90 ÷ 5 × 2 + 4 − 3 =', answer: '' }, { worksheetId: WS, no: 4 });
+    assert.equal(built.answerHash, await hashAnswer(WS, 4, '37'));
+    assert.equal(JSON.stringify(built).includes('"37"'), false);
+  });
+  test('numberList: 칸 수는 정답 개수, 순서는 정렬', async () => {
+    const built = await getType('numberList').editor.build({ text: '22의 약수', answer: '22, 1, 11, 2' }, { worksheetId: WS, no: 2 });
+    assert.equal(built.slots, 4);
+    assert.equal(built.answerHash, await hashAnswer(WS, 2, '1,2,11,22'));
+  });
+  test('fractionPairLCD: 원래 분수만 저장', async () => {
+    const built = await getType('fractionPairLCD').editor.build({ a: '2/9', b: '1/6' });
+    assert.deepEqual(built, { problem: { a: { n: 2, d: 9 }, b: { n: 1, d: 6 } }, slots: 2 });
+  });
+});
+

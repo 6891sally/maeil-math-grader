@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>매일수학 채점</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 1. 번호 고르기 -->
+  <main id="pick" class="screen" hidden>
+    <h1 class="pick-title">내 번호를 눌러 주세요</h1>
+    <p class="pick-sub">번호와 이름을 꼭 확인해요.</p>
+    <div id="numGrid" class="num-grid"></div>
+    <a class="teacher-link" href="teacher.html">선생님</a>
+  </main>
+
+  <!-- 2. 학습지 목록 -->
+  <main id="list" class="screen" hidden>
+    <div class="topbar">
+      <h1>매일수학 <span class="who" id="whoName"></span></h1>
+      <span class="stamp-count" id="stampCount"></span>
+      <button class="btn ghost small" id="changeNum">번호 바꾸기</button>
+    </div>
+    <div id="wsList"></div>
+  </main>
+
+  <!-- 3. 답 입력 -->
+  <main id="solve" class="screen" hidden>
+    <div class="topbar">
+      <button class="btn ghost small" id="backBtn">← 목록</button>
+      <h1 id="wsTitle"></h1>
+      <span class="who" id="whoName2"></span>
+    </div>
+    <p class="instruction" id="wsInstruction"></p>
+    <div id="items" class="items"></div>
+    <div class="submit-bar">
+      <div class="msg" id="resultMsg">다 풀면 제출해 주세요.</div>
+      <button class="btn" id="submitBtn">제출하기</button>
+    </div>
+  </main>
+
+  <div id="loading" class="loading">잠시만 기다려 주세요…</div>
+
+  <!-- 축하 화면 -->
+  <div id="celebrate" class="celebrate" hidden>
+    <div class="panel">
+      <h2 id="celebrateTitle">다 맞았어요!</h2>
+      <p id="celebrateText"></p>
+      <div id="bigStamp" class="stamp big-stamp"></div>
+      <button class="btn" id="celebrateOk">목록으로</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/student.js"></script>
+</body>
+</html>

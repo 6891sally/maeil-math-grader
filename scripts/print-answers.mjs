@@ -1,0 +1,42 @@
+// 시드 학습지의 정답 목록을 정답확인.md 로 만듭니다. (교사 확인용, 배포되지 않음)
+// 사용법: npm run answers
+import { writeFileSync } from 'node:fs';
+import { SEED_WORKSHEETS, seedAnswer } from '../public/js/seed-data.js';
+import { circled } from '../public/js/grading/grade.js';
+import { lcm } from '../public/js/grading/math.js';
+
+const lines = [
+  '# 예시 학습지 정답 확인표',
+  '',
+  '> 이 파일은 선생님 확인용이에요. `public/` 밖에 있어서 배포되지 않아요.',
+  '> 앱에는 숫자 정답이 **해시로만** 저장되고, 분수 문제는 정답 없이 규칙으로 채점해요.',
+  '',
+];
+for (const ws of SEED_WORKSHEETS) {
+  lines.push(`## ${ws.unitNo}. ${ws.unitName} – ${ws.title} (\`${ws.id}\`)`, '');
+  const src = {
+    nz9ppoz6: '정답지 없음 → 식을 직접 계산',
+    zp355tgz: '정답지 없음 → 약수를 직접 계산',
+    u80z415c: '정답지 있음 (_1.pdf) · 규칙 채점이라 다른 답도 맞음',
+    xmy9p5w3: '정답지 있음 (_1.pdf) · 규칙 채점',
+  }[ws.id];
+  lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
+  for (const it of ws.items) {
+    const no = circled(it.no);
+    if (it.type === 'number') lines.push(`| ${no} | ${it.problem.text} | **${seedAnswer(it)}** | 해시 비교 |`);
+    else if (it.type === 'numberList')
+      lines.push(`| ${no} | ${it.problem.text} | **${seedAnswer(it).split(',').join(', ')}** | 작은 순서 확인 후 해시 비교 (칸 ${seedAnswer(it).split(',').length}개) |`);
+    else if (it.type === 'fractionPairLCD') {
+      const { a, b } = it.problem;
+      const L = lcm(a.d, b.d);
+      lines.push(`| ${no} | ${a.n}/${a.d}, ${b.n}/${b.d} | **${(a.n * L) / a.d}/${L}, ${(b.n * L) / b.d}/${L}** | 크기 같음 + 공통분모 = 최소공배수 ${L} |`);
+    } else if (it.type === 'equivalentFractions') {
+      const { f } = it.problem;
+      const ex = [2, 3, 4].map((k) => `${f.n * k}/${f.d * k}`).join(', ');
+      lines.push(`| ${no} | ${f.n}/${f.d} | 예: ${ex} | 크기 같음 + 서로 다름 + 원래 분수와 다름 (3개) |`);
+    }
+  }
+  lines.push('');
+}
+writeFileSync(new URL('../정답확인.md', import.meta.url), lines.join('\n'), 'utf8');
+console.log('정답확인.md 를 만들었어요.');
