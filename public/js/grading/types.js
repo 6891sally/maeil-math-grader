@@ -4,7 +4,8 @@
 // 새 유형을 추가하려면 registerType({...})를 하나 더 쓰면 됩니다.
 //   id           유형 이름 (worksheets 문서의 item.type 값)
 //   label        교사 화면에 보이는 이름
-//   input        'int'(숫자 칸), 'fraction'(분수 칸), 'symbol'(기호 버튼, symbols 목록)
+//   input        'int'(숫자 칸), 'fraction'(분수 칸), 'mixed'(자연수 칸 + 분수 칸),
+//                'symbol'(기호 버튼, symbols 목록)
 //   problemAfterHtml  (선택) 입력 칸 뒤에 보이는 문제 (예: 크기 비교의 오른쪽 분수)
 //   doneHtml     (선택) 이미 맞힌 문항에 '맞았어요' 대신 보여 줄 모양
 //   slotCount    입력 칸 수
@@ -16,12 +17,13 @@
 //   editor       교사 화면 '학습지 관리'의 입력 칸과 저장 방법
 //
 // 문항(item) 모양: { no, type, problem, slots, answerHash?, hint? }
-// 학생 입력(inputs): int → ['12', ...], fraction → [{n:'2', d:'6'}, ...]
+// 학생 입력(inputs): int → ['12', ...], fraction → [{n:'2', d:'6'}, ...],
+//                   mixed → [{w:'1', n:'2', d:'6'}] (w는 비워도 됨)
 // ─────────────────────────────────────────────────────────────
 
 import { normalizeInt, normalizeFraction } from './normalize.js';
 import { hashAnswer } from './hash.js';
-import { lcm, sameValue, evalExpr } from './math.js';
+import { gcd, lcm, sameValue, evalExpr } from './math.js';
 
 export const TYPES = {};
 
@@ -278,6 +280,71 @@ registerType({
       const b = parseMixedText(v.b);
       if (!a || !b) throw new Error('분수를 3/4 또는 대분수는 2 1/7처럼 적어 주세요.');
       return { problem: { a, b }, slots: 1 };
+    },
+  },
+});
+
+// ── fractionCalc: 분수의 덧셈·뺄셈 (진분수·대분수) ─────────────
+// 문제: { a, b, op: '+' | '-' } — a, b는 { n, d } 또는 대분수 { w, n, d }
+// 답은 자연수 칸(비워도 됨) + 분수 칸. 정답을 저장하지 않고 계산해서 채점합니다.
+// 크기가 맞아도 기약분수가 아니거나 가분수로 쓰면 '거의 맞음' 안내를 보여 줘요.
+export function calcFraction({ a, b, op }) {
+  const x = improper(a);
+  const y = improper(b);
+  const n = op === '-' ? x.n * y.d - y.n * x.d : x.n * y.d + y.n * x.d;
+  const d = x.d * y.d;
+  const g = gcd(Math.abs(n), d) || 1;
+  return { n: n / g, d: d / g };
+}
+
+/** 기약분수 {n, d}를 대분수 모양 { w, n, d }로 (자연수면 n = 0) */
+export function toMixed({ n, d }) {
+  return { w: Math.floor(n / d), n: n % d, d };
+}
+
+const OP_TEXT = { '+': '+', '-': '−' };
+
+registerType({
+  id: 'fractionCalc',
+  label: '분수의 덧셈·뺄셈',
+  input: 'mixed',
+  slotCount: () => 1,
+  problemHtml: ({ problem: { a, b, op } }) =>
+    `${mixedHtml(a)}<span class="arrow">${OP_TEXT[op] ?? esc(op)}</span>${mixedHtml(b)}<span class="arrow">=</span>`,
+  async grade(item, inputs) {
+    const v = inputs[0] || {};
+    const w = normalizeInt(v.w);
+    const hasFrac = String(v.n ?? '').trim() !== '' || String(v.d ?? '').trim() !== '';
+    const f = hasFrac ? normalizeFraction(v) : null;
+    if ((w === null && String(v.w ?? '').trim() !== '') || (hasFrac && !f) || (w === null && !f)) return no('empty');
+    const W = Number(w ?? 0);
+    const ans = calcFraction(item.problem);
+    const got = f ? { n: W * f.d + f.n, d: f.d } : { n: W, d: 1 };
+    if (!sameValue(got, ans)) return no('wrong');
+    if (f && f.n >= f.d) return no('improper');
+    if (f && (f.n === 0 || gcd(f.n, f.d) !== 1)) return no('notReduced');
+    return ok;
+  },
+  defaultHint: '두 분모의 최소공배수로 통분한 다음 계산해 보세요.',
+  nearMiss: {
+    improper: '크기는 맞아요! 가분수를 대분수로 바꿔 볼까요?',
+    notReduced: '크기는 맞아요! 약분해서 기약분수로 나타내 볼까요?',
+  },
+  editor: {
+    fields: [
+      { key: 'a', label: '앞 분수', placeholder: '2 3/4 또는 1/2' },
+      { key: 'op', label: '+ 또는 −', placeholder: '+' },
+      { key: 'b', label: '뒤 분수', placeholder: '1 1/3' },
+    ],
+    toForm: (item) => ({ a: mixedText(item.problem.a), op: item.problem.op, b: mixedText(item.problem.b) }),
+    async build(v) {
+      const a = parseMixedText(v.a);
+      const b = parseMixedText(v.b);
+      const op = { '+': '+', '-': '-', '−': '-', '－': '-', '＋': '+' }[String(v.op ?? '').trim() || '+'];
+      if (!a || !b) throw new Error('분수를 3/4 또는 대분수는 2 1/7처럼 적어 주세요.');
+      if (!op) throw new Error('+ 또는 − 를 적어 주세요.');
+      if (calcFraction({ a, b, op }).n < 0) throw new Error('답이 0보다 작아요. 앞뒤 분수를 확인해 주세요.');
+      return { problem: { a, b, op }, slots: 1 };
     },
   },
 });

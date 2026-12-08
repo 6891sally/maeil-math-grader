@@ -207,6 +207,8 @@ function renderItems() {
       } else {
         const one = t.input === 'fraction'
           ? () => `<span class="fin">${numInput()}<span class="bar"></span>${numInput()}</span>`
+          : t.input === 'mixed'
+            ? () => `<span class="min">${numInput('whole')}<span class="fin">${numInput()}<span class="bar"></span>${numInput()}</span></span>`
           : t.input === 'symbol'
             ? () => symInput(t.symbols)
             : () => numInput(item.type === 'number' ? 'wide' : '');
@@ -236,6 +238,11 @@ const itemEl = (no) => $('items').querySelector(`.item[data-no="${no}"]`);
 function readInputs(item) {
   const t = getType(item.type);
   const ins = [...itemEl(item.no).querySelectorAll('input')].map((i) => i.value);
+  if (t.input === 'mixed') {
+    const out = [];
+    for (let i = 0; i < ins.length; i += 3) out.push({ w: ins[i], n: ins[i + 1], d: ins[i + 2] });
+    return out;
+  }
   if (t.input !== 'fraction') return ins;
   const out = [];
   for (let i = 0; i < ins.length; i += 2) out.push({ n: ins[i], d: ins[i + 1] });
@@ -243,7 +250,7 @@ function readInputs(item) {
 }
 
 function fillInputs(el, vals) {
-  const flat = vals.flatMap((v) => (typeof v === 'object' ? [v.n, v.d] : [v]));
+  const flat = vals.flatMap((v) => (typeof v !== 'object' ? [v] : 'w' in v ? [v.w, v.n, v.d] : [v.n, v.d]));
   el.querySelectorAll('input').forEach((i, k) => (i.value = flat[k] ?? ''));
   el.querySelectorAll('.syms').forEach(syncSym);
 }
@@ -299,7 +306,7 @@ async function submit() {
     inputs[it.no] = readInputs(it);
     if (hasBlank(it, inputs[it.no])) {
       itemEl(it.no).querySelectorAll('input').forEach((i) => {
-        if (!i.value) {
+        if (!i.value && !i.classList.contains('whole')) {
           i.classList.add('need');
           firstBlank ??= i;
         }
@@ -372,7 +379,10 @@ async function submit() {
 }
 
 function inputText(vals) {
-  return vals.map((v) => (typeof v === 'object' ? `${v.n.trim()}/${v.d.trim()}` : String(v).trim())).join(', ');
+  const fr = (v) => (v.n.trim() || v.d.trim() ? `${v.n.trim()}/${v.d.trim()}` : '');
+  return vals
+    .map((v) => (typeof v !== 'object' ? String(v).trim() : 'w' in v ? [v.w.trim(), fr(v)].filter(Boolean).join(' ') : fr(v)))
+    .join(', ');
 }
 
 // ── 축하 화면 ────────────────────────────────────────

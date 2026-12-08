@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { SEED_WORKSHEETS, seedAnswer } from '../public/js/seed-data.js';
 import { circled } from '../public/js/grading/grade.js';
 import { lcm } from '../public/js/grading/math.js';
-import { compareSymbol } from '../public/js/grading/types.js';
+import { compareSymbol, calcFraction, toMixed } from '../public/js/grading/types.js';
 
 const ft = (f) => (f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
 
@@ -25,6 +25,10 @@ for (const ws of SEED_WORKSHEETS) {
     jupv49gd: '정답지 있음 (_1.pdf) · 두 분수 크기로 채점 (정답지와 일치 확인)',
     y8k4h0ud: '정답지 있음 (_1.pdf) · 두 분수 크기로 채점 (정답지와 일치 확인)',
     zdhknyjj: '정답지 있음 (_1.pdf) · 두 분수 크기로 채점 (정답지와 일치 확인)',
+    '01pwaz8a': '정답지 없음 → 직접 계산 (①번 예시와 일치 확인)',
+    z1g0v0l6: '정답지 없음 → 직접 계산 (①번 예시와 일치 확인)',
+    zrkqipj8: '정답지 없음 → 직접 계산 (①번 예시와 일치 확인)',
+    ku4rynt9: '정답지 없음 → 직접 계산 (①번 예시와 일치 확인)',
   }[ws.id];
   lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
   for (const it of ws.items) {
@@ -44,6 +48,11 @@ for (const ws of SEED_WORKSHEETS) {
     } else if (it.type === 'compareFractions') {
       const { a, b } = it.problem;
       lines.push(`| ${no} | ${ft(a)} ○ ${ft(b)} | **${compareSymbol(a, b)}** | 두 분수 크기 비교 |`);
+    } else if (it.type === 'fractionCalc') {
+      const { a, b, op } = it.problem;
+      const r = toMixed(calcFraction(it.problem));
+      const ans = [r.w || '', r.n ? `${r.n}/${r.d}` : ''].filter(Boolean).join(' ');
+      lines.push(`| ${no} | ${ft(a)} ${op === '-' ? '−' : '+'} ${ft(b)} | **${ans}** | 계산해서 크기 비교 + 기약분수·대분수인지 확인 |`);
     }
   }
   lines.push('');

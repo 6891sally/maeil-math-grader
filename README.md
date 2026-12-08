@@ -47,7 +47,7 @@ firestore.rules          ★ 보안 규칙 (교사 uid 넣는 곳)
 
 문항 모양: `{ no, type, problem, slots, answerHash?, hint }`
 - `number`, `numberList`: 정답을 **SHA-256(답안지 번호 | 문항 번호 | 정리된 정답 | 고정 솔트)** 해시로만 저장
-- `fractionPairLCD`, `equivalentFractions`, `compareFractions`: 원래 분수만 저장하고 규칙으로 채점 (정답 저장 없음)
+- `fractionPairLCD`, `equivalentFractions`, `compareFractions`, `fractionCalc`: 원래 분수만 저장하고 규칙으로 채점 (정답 저장 없음)
 
 ### 무료 한도 계산 (학생 20명, 하루 학습지 2장)
 - 학생 1명이 앱을 열 때: 명단 1 + 학습지 수 + 내 진행 상황 수 ≈ 10~30 읽기
@@ -63,6 +63,7 @@ firestore.rules          ★ 보안 규칙 (교사 uid 넣는 곳)
 | `fractionPairLCD` | 분수 2개 | 크기가 같고, 분모가 같고, 그 분모가 두 분모의 최소공배수 | `notEqual`, `notCommon`, `notLCD` |
 | `equivalentFractions` | 분수 n개 | 모두 크기가 같고, 원래 분수와 다르고, 서로 다름 (5/10 같은 다른 답도 맞음) | `notEqual`, `same`, `duplicate` |
 | `compareFractions` | 기호 버튼 >, =, < | 두 분수(대분수는 `{w, n, d}`)의 크기를 직접 비교 | `wrong` |
+| `fractionCalc` | 자연수 칸(비워도 됨) + 분수 칸 | 계산한 값과 크기가 같고, 기약분수이며, 분수 부분이 진분수(대분수 꼴) | `wrong`, `improper`, `notReduced` |
 
 - '거의 맞은' 경우(`order`, `notLCD`, `notCommon`, `same`, `duplicate`)엔 일반 힌트 대신 따로 안내해요.
   예: "크기는 맞아요! 그런데 공통분모를 최소공배수로 해 볼까요?"

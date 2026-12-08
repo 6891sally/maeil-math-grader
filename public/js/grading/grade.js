@@ -18,6 +18,10 @@ export function hasBlank(item, inputs) {
     const v = inputs?.[i];
     if (t.input === 'fraction') {
       if (!v || isBlank(v.n) || isBlank(v.d)) return true;
+    } else if (t.input === 'mixed') {
+      // 자연수 칸은 비워도 되지만, 분수 칸은 둘 다 쓰거나 둘 다 비워야 해요
+      if (!v || isBlank(v.n) !== isBlank(v.d)) return true;
+      if (isBlank(v.w) && isBlank(v.n)) return true;
     } else if (isBlank(v)) return true;
   }
   return false;

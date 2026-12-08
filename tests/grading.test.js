@@ -217,3 +217,40 @@ describe('compareFractions (분수 크기 비교)', () => {
     await assert.rejects(t.editor.build({ a: '3/0', b: '1/2' }));
   });
 });
+
+describe('fractionCalc (분수의 덧셈·뺄셈)', () => {
+  const t = getType('fractionCalc');
+  const item = (a, op, b) => ({ no: 3, type: 'fractionCalc', problem: { a, op, b }, slots: 1 });
+  const mx = (w, n, d) => ({ w: String(w), n: String(n), d: String(d) });
+  const add = item({ n: 3, d: 8 }, '+', { n: 5, d: 6 }); // 29/24 = 1 5/24
+  const sub = item({ w: 5, n: 1, d: 6 }, '-', { w: 2, n: 1, d: 3 }); // 2 5/6
+  test('대분수로 쓴 기약분수만 정답', async () => {
+    assert.equal((await gradeItem(add, [mx(1, 5, 24)], ctx)).correct, true);
+    assert.equal((await gradeItem(sub, [mx(2, 5, 6)], ctx)).correct, true);
+    assert.equal((await gradeItem(add, [mx(1, 7, 24)], ctx)).reason, 'wrong');
+  });
+  test('거의 맞음: 가분수, 약분 안 함', async () => {
+    assert.equal((await gradeItem(add, [mx('', 29, 24)], ctx)).reason, 'improper');
+    assert.equal((await gradeItem(add, [mx(1, 10, 48)], ctx)).reason, 'notReduced');
+    assert.equal(feedbackFor(add, 'improper').kind, 'near');
+  });
+  test('진분수 답은 자연수 칸을 비워도 됨, 자연수 답은 분수 칸을 비워도 됨', async () => {
+    const p = item({ n: 1, d: 6 }, '+', { n: 1, d: 4 }); // 5/12
+    assert.equal((await gradeItem(p, [mx('', 5, 12)], ctx)).correct, true);
+    assert.equal((await gradeItem(p, [mx('0', 5, 12)], ctx)).correct, true);
+    const whole = item({ n: 1, d: 2 }, '+', { n: 1, d: 2 });
+    assert.equal((await gradeItem(whole, [mx(1, '', '')], ctx)).correct, true);
+  });
+  test('빈 칸', () => {
+    assert.equal(hasBlank(add, [mx('', '', '')]), true);
+    assert.equal(hasBlank(add, [mx(1, 5, '')]), true);
+    assert.equal(hasBlank(add, [mx('', 5, 24)]), false);
+    assert.equal(hasBlank(add, [mx(2, '', '')]), false);
+  });
+  test('교사 폼', async () => {
+    const built = await t.editor.build({ a: '3 1/2', op: '−', b: '1/3' });
+    assert.deepEqual(built, { problem: { a: { w: 3, n: 1, d: 2 }, b: { n: 1, d: 3 }, op: '-' }, slots: 1 });
+    assert.deepEqual(t.editor.toForm(built), { a: '3 1/2', op: '-', b: '1/3' });
+    await assert.rejects(t.editor.build({ a: '1/3', op: '-', b: '1/2' }));
+  });
+});

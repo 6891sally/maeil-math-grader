@@ -145,6 +145,9 @@ input { font-family: inherit; }
 .symbtn.on { border-color: var(--blue); background: var(--blue); color: #fff; }
 .symbtn:disabled:not(.on) { opacity: 0.25; cursor: default; }
 .item.correct .symbtn.on { border-color: var(--green); background: var(--green); }
+.min { display: inline-flex; align-items: center; gap: 4px; }
+.in.whole { width: 62px; }
+.answers:has(.min) { flex-wrap: nowrap; }
 .done-label { font-size: 22px; color: var(--green); }
 
 .feedback { margin-top: 10px; font-size: 19px; border-radius: 12px; padding: 8px 12px; }
