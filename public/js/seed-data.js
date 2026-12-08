@@ -121,12 +121,12 @@ export const SEED_WORKSHEETS = [
     unitNo: 5,
     unitName: '분수의 덧셈과 뺄셈',
     title: '진분수의 덧셈',
-    instruction: '분수의 덧셈을 하세요. 답은 기약분수로, 1보다 크면 대분수로 나타내요.',
+    instruction: '분수의 덧셈을 하세요. 답은 기약분수로 나타내요. (1보다 크면 가분수, 대분수 모두 좋아요)',
     order: 50,
     items: [
       [2, F(1, 5), F(1, 2)], [3, F(2, 3), F(1, 4)], [4, F(1, 2), F(1, 5)], [5, F(1, 4), F(5, 6)],
       [6, F(2, 5), F(1, 2)], [7, F(2, 3), F(4, 5)], [8, F(3, 4), F(1, 3)],
-    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '+', b }, slots: 1 })),
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '+', b, improperOk: true }, slots: 1 })),
   },
   {
     id: 'z1g0v0l6',

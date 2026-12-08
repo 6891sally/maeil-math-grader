@@ -285,7 +285,8 @@ registerType({
 });
 
 // ── fractionCalc: 분수의 덧셈·뺄셈 (진분수·대분수) ─────────────
-// 문제: { a, b, op: '+' | '-' } — a, b는 { n, d } 또는 대분수 { w, n, d }
+// 문제: { a, b, op: '+' | '-', improperOk? } — a, b는 { n, d } 또는 대분수 { w, n, d }
+// improperOk: true 이면 13/12 같은 가분수 답도 정답 (기약분수는 지켜야 함)
 // 답은 자연수 칸(비워도 됨) + 분수 칸. 정답을 저장하지 않고 계산해서 채점합니다.
 // 크기가 맞아도 기약분수가 아니거나 가분수로 쓰면 '거의 맞음' 안내를 보여 줘요.
 export function calcFraction({ a, b, op }) {
@@ -321,7 +322,7 @@ registerType({
     const ans = calcFraction(item.problem);
     const got = f ? { n: W * f.d + f.n, d: f.d } : { n: W, d: 1 };
     if (!sameValue(got, ans)) return no('wrong');
-    if (f && f.n >= f.d) return no('improper');
+    if (f && f.n >= f.d && !item.problem.improperOk) return no('improper');
     if (f && (f.n === 0 || gcd(f.n, f.d) !== 1)) return no('notReduced');
     return ok;
   },
@@ -335,8 +336,12 @@ registerType({
       { key: 'a', label: '앞 분수', placeholder: '2 3/4 또는 1/2' },
       { key: 'op', label: '+ 또는 −', placeholder: '+' },
       { key: 'b', label: '뒤 분수', placeholder: '1 1/3' },
+      { key: 'improper', label: '가분수 답도 정답 (O/X)', placeholder: 'X' },
     ],
-    toForm: (item) => ({ a: mixedText(item.problem.a), op: item.problem.op, b: mixedText(item.problem.b) }),
+    toForm: (item) => ({
+      a: mixedText(item.problem.a), op: item.problem.op, b: mixedText(item.problem.b),
+      improper: item.problem.improperOk ? 'O' : '',
+    }),
     async build(v) {
       const a = parseMixedText(v.a);
       const b = parseMixedText(v.b);
@@ -344,7 +349,9 @@ registerType({
       if (!a || !b) throw new Error('분수를 3/4 또는 대분수는 2 1/7처럼 적어 주세요.');
       if (!op) throw new Error('+ 또는 − 를 적어 주세요.');
       if (calcFraction({ a, b, op }).n < 0) throw new Error('답이 0보다 작아요. 앞뒤 분수를 확인해 주세요.');
-      return { problem: { a, b, op }, slots: 1 };
+      const problem = { a, b, op };
+      if (/^(o|ㅇ|예|네|y|yes)$/i.test(String(v.improper ?? '').trim())) problem.improperOk = true;
+      return { problem, slots: 1 };
     },
   },
 });

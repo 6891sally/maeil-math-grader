@@ -250,7 +250,24 @@ describe('fractionCalc (분수의 덧셈·뺄셈)', () => {
   test('교사 폼', async () => {
     const built = await t.editor.build({ a: '3 1/2', op: '−', b: '1/3' });
     assert.deepEqual(built, { problem: { a: { w: 3, n: 1, d: 2 }, b: { n: 1, d: 3 }, op: '-' }, slots: 1 });
-    assert.deepEqual(t.editor.toForm(built), { a: '3 1/2', op: '-', b: '1/3' });
+    assert.deepEqual(t.editor.toForm(built), { a: '3 1/2', op: '-', b: '1/3', improper: '' });
     await assert.rejects(t.editor.build({ a: '1/3', op: '-', b: '1/2' }));
+  });
+});
+
+describe('fractionCalc 가분수 허용 (improperOk)', () => {
+  const item = { no: 5, type: 'fractionCalc', problem: { a: { n: 1, d: 4 }, op: '+', b: { n: 5, d: 6 }, improperOk: true }, slots: 1 };
+  const mx = (w, n, d) => ({ w: String(w), n: String(n), d: String(d) });
+  test('13/12와 1 1/12 모두 정답, 약분 안 한 26/24는 거의 맞음', async () => {
+    assert.equal((await gradeItem(item, [mx('', 13, 12)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx(1, 1, 12)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx('', 26, 24)], ctx)).reason, 'notReduced');
+  });
+  test('교사 폼의 O 표시', async () => {
+    const t = getType('fractionCalc');
+    const built = await t.editor.build({ a: '1/4', op: '+', b: '5/6', improper: 'O' });
+    assert.equal(built.problem.improperOk, true);
+    assert.equal(t.editor.toForm(built).improper, 'O');
+    assert.equal('improperOk' in (await t.editor.build({ a: '1/4', op: '+', b: '5/6', improper: '' })).problem, false);
   });
 });

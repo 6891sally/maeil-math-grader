@@ -52,7 +52,9 @@ for (const ws of SEED_WORKSHEETS) {
       const { a, b, op } = it.problem;
       const r = toMixed(calcFraction(it.problem));
       const ans = [r.w || '', r.n ? `${r.n}/${r.d}` : ''].filter(Boolean).join(' ');
-      lines.push(`| ${no} | ${ft(a)} ${op === '-' ? '−' : '+'} ${ft(b)} | **${ans}** | 계산해서 크기 비교 + 기약분수·대분수인지 확인 |`);
+      const alt = it.problem.improperOk && r.w ? ` (또는 ${r.w * r.d + r.n}/${r.d})` : '';
+      const how = it.problem.improperOk ? '계산해서 크기 비교 + 기약분수인지 확인 (가분수도 정답)' : '계산해서 크기 비교 + 기약분수·대분수인지 확인';
+      lines.push(`| ${no} | ${ft(a)} ${op === '-' ? '−' : '+'} ${ft(b)} | **${ans}**${alt} | ${how} |`);
     }
   }
   lines.push('');
