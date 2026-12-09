@@ -121,12 +121,12 @@ export const SEED_WORKSHEETS = [
     unitNo: 5,
     unitName: '분수의 덧셈과 뺄셈',
     title: '진분수의 덧셈',
-    instruction: '분수의 덧셈을 하세요. 답은 기약분수로 나타내요. (1보다 크면 가분수, 대분수 모두 좋아요)',
+    instruction: '분수의 덧셈을 하세요. (약분하지 않아도, 가분수로 써도 정답이에요)',
     order: 50,
     items: [
       [2, F(1, 5), F(1, 2)], [3, F(2, 3), F(1, 4)], [4, F(1, 2), F(1, 5)], [5, F(1, 4), F(5, 6)],
       [6, F(2, 5), F(1, 2)], [7, F(2, 3), F(4, 5)], [8, F(3, 4), F(1, 3)],
-    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '+', b, improperOk: true }, slots: 1 })),
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '+', b, improperOk: true, reduceOk: true }, slots: 1 })),
   },
   {
     id: 'z1g0v0l6',
@@ -134,12 +134,12 @@ export const SEED_WORKSHEETS = [
     unitNo: 5,
     unitName: '분수의 덧셈과 뺄셈',
     title: '진분수의 뺄셈',
-    instruction: '분수의 뺄셈을 하세요. 답은 기약분수로, 1보다 크면 대분수로 나타내요.',
+    instruction: '분수의 뺄셈을 하세요. 1보다 크면 대분수로 나타내요. (약분하지 않아도 정답이에요)',
     order: 51,
     items: [
       [2, F(4, 5), F(3, 8)], [3, F(4, 5), F(3, 4)], [4, F(8, 9), F(7, 8)], [5, F(3, 4), F(3, 7)],
       [6, F(5, 6), F(4, 5)], [7, F(4, 5), F(4, 7)], [8, F(3, 4), F(4, 9)],
-    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '-', b }, slots: 1 })),
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '-', b, reduceOk: true }, slots: 1 })),
   },
   {
     id: 'zrkqipj8',
@@ -147,12 +147,12 @@ export const SEED_WORKSHEETS = [
     unitNo: 5,
     unitName: '분수의 덧셈과 뺄셈',
     title: '대분수의 덧셈',
-    instruction: '분수의 덧셈을 하세요. 답은 기약분수로, 1보다 크면 대분수로 나타내요.',
+    instruction: '분수의 덧셈을 하세요. 1보다 크면 대분수로 나타내요. (약분하지 않아도 정답이에요)',
     order: 52,
     items: [
       [2, M(2, 7, 8), M(7, 5, 9)], [3, M(1, 6, 7), M(2, 4, 9)], [4, M(9, 5, 7), M(1, 3, 4)], [5, M(2, 5, 6), M(7, 3, 5)],
       [6, M(6, 7, 9), M(7, 3, 5)], [7, M(3, 4, 9), M(1, 4, 7)], [8, M(2, 3, 4), M(3, 7, 9)],
-    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '+', b }, slots: 1 })),
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '+', b, reduceOk: true }, slots: 1 })),
   },
   {
     id: 'ku4rynt9',
@@ -160,12 +160,12 @@ export const SEED_WORKSHEETS = [
     unitNo: 5,
     unitName: '분수의 덧셈과 뺄셈',
     title: '대분수의 뺄셈',
-    instruction: '분수의 뺄셈을 하세요. 답은 기약분수로, 1보다 크면 대분수로 나타내요.',
+    instruction: '분수의 뺄셈을 하세요. 1보다 크면 대분수로 나타내요. (약분하지 않아도 정답이에요)',
     order: 53,
     items: [
       [2, M(5, 5, 7), M(4, 4, 9)], [3, M(8, 3, 4), M(4, 3, 5)], [4, M(8, 3, 4), M(6, 3, 5)], [5, M(6, 3, 4), M(5, 4, 7)],
       [6, M(8, 3, 4), M(5, 3, 8)], [7, M(8, 4, 5), M(3, 3, 7)], [8, M(4, 8, 9), M(2, 3, 4)],
-    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '-', b }, slots: 1 })),
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '-', b, reduceOk: true }, slots: 1 })),
   },
 ];
 

@@ -250,7 +250,7 @@ describe('fractionCalc (분수의 덧셈·뺄셈)', () => {
   test('교사 폼', async () => {
     const built = await t.editor.build({ a: '3 1/2', op: '−', b: '1/3' });
     assert.deepEqual(built, { problem: { a: { w: 3, n: 1, d: 2 }, b: { n: 1, d: 3 }, op: '-' }, slots: 1 });
-    assert.deepEqual(t.editor.toForm(built), { a: '3 1/2', op: '-', b: '1/3', improper: '' });
+    assert.deepEqual(t.editor.toForm(built), { a: '3 1/2', op: '-', b: '1/3', improper: '', reduce: '' });
     await assert.rejects(t.editor.build({ a: '1/3', op: '-', b: '1/2' }));
   });
 });
@@ -269,5 +269,27 @@ describe('fractionCalc 가분수 허용 (improperOk)', () => {
     assert.equal(built.problem.improperOk, true);
     assert.equal(t.editor.toForm(built).improper, 'O');
     assert.equal('improperOk' in (await t.editor.build({ a: '1/4', op: '+', b: '5/6', improper: '' })).problem, false);
+  });
+});
+
+describe('fractionCalc 약분 안 해도 정답 (reduceOk)', () => {
+  const mx = (w, n, d) => ({ w: String(w), n: String(n), d: String(d) });
+  const item = { no: 1, type: 'fractionCalc', problem: { a: { w: 1, n: 1, d: 4 }, op: '+', b: { w: 1, n: 1, d: 4 }, reduceOk: true }, slots: 1 };
+  test('2 2/4, 2 1/2 모두 정답 · 가분수는 여전히 안내 · 틀린 값은 오답', async () => {
+    assert.equal((await gradeItem(item, [mx(2, 2, 4)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx(2, 1, 2)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx('', 10, 4)], ctx)).reason, 'improper');
+    assert.equal((await gradeItem(item, [mx(2, 3, 4)], ctx)).reason, 'wrong');
+  });
+  test('improperOk와 함께면 26/24도 정답', async () => {
+    const both = { no: 5, type: 'fractionCalc', problem: { a: { n: 1, d: 4 }, op: '+', b: { n: 5, d: 6 }, improperOk: true, reduceOk: true }, slots: 1 };
+    assert.equal((await gradeItem(both, [mx('', 26, 24)], ctx)).correct, true);
+    assert.equal((await gradeItem(both, [mx(1, 2, 24)], ctx)).correct, true);
+  });
+  test('교사 폼의 O 표시', async () => {
+    const t = getType('fractionCalc');
+    const built = await t.editor.build({ a: '1/4', op: '+', b: '5/6', reduce: 'O' });
+    assert.equal(built.problem.reduceOk, true);
+    assert.equal(t.editor.toForm(built).reduce, 'O');
   });
 });
