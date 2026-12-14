@@ -293,3 +293,44 @@ describe('fractionCalc 약분 안 해도 정답 (reduceOk)', () => {
     assert.equal(t.editor.toForm(built).reduce, 'O');
   });
 });
+
+describe('polygonArea', () => {
+  const it3 = (shape, a, b) => ({ no: 2, type: 'polygonArea', problem: { shape, a, b }, slots: 1 });
+  test('넓이 계산 채점', async () => {
+    assert.equal((await gradeItem(it3('rect', 9, 6), ['54'], ctx)).correct, true);
+    assert.equal((await gradeItem(it3('para', 8, 7), ['56'], ctx)).correct, true);
+    assert.equal((await gradeItem(it3('tri', 6, 8), ['24'], ctx)).correct, true);
+    assert.equal((await gradeItem(it3('tri', 6, 8), ['48'], ctx)).reason, 'notHalved');
+    assert.equal((await gradeItem(it3('rect', 9, 6), ['30'], ctx)).reason, 'perimeter');
+    assert.equal((await gradeItem(it3('rect', 9, 6), ['55'], ctx)).reason, 'wrong');
+    assert.equal((await gradeItem(it3('rect', 9, 6), [''], ctx)).reason, 'empty');
+    assert.equal(feedbackFor(it3('tri', 6, 8), 'notHalved').kind, 'near');
+  });
+  test('그림에 길이 표시', () => {
+    const html = getType('polygonArea').problemHtml(it3('para', 8, 7));
+    assert.match(html, /<svg/);
+    assert.match(html, /8 cm/);
+    assert.match(html, /7 cm/);
+  });
+  test('교사 폼', async () => {
+    const t = getType('polygonArea');
+    const built = await t.editor.build({ shape: '평행사변형', a: '8', b: '7' });
+    assert.deepEqual(built.problem, { shape: 'para', a: 8, b: 7 });
+    assert.deepEqual(t.editor.toForm(built), { shape: '평행사변형', a: '8', b: '7' });
+    await assert.rejects(t.editor.build({ shape: '원', a: '8', b: '7' }));
+    await assert.rejects(t.editor.build({ shape: '삼각형', a: '3', b: '5' }));
+  });
+});
+
+describe('부분 번호 (label, part)', () => {
+  test('표시 번호와 목록', async () => {
+    const { noMark, noName, noShort, listItems } = await import('../public/js/grading/grade.js');
+    const r = { no: 3, label: 3, part: '직사각형' };
+    const p = { no: 13, label: 3, part: '평행사변형' };
+    assert.equal(noMark(p), '③');
+    assert.equal(noName(p), '평행사변형 ③');
+    assert.equal(noShort(p), '평③');
+    assert.equal(noMark({ no: 5 }), '⑤');
+    assert.equal(listItems([r, p]), '직사각형 ③, 평행사변형 ③번');
+  });
+});

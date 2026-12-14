@@ -46,6 +46,23 @@ export function circled(n) {
   return `(${n})`;
 }
 
+/** 문항 번호 표시. 한 학습지에 부분(part)이 여럿이면 label(종이의 번호)을 씁니다. */
+export function noMark(item) {
+  return circled(item.label ?? item.no);
+}
+/** 부분 이름까지 붙인 번호 (예: "평행사변형 ②") */
+export function noName(item) {
+  return item.part ? `${item.part} ${noMark(item)}` : noMark(item);
+}
+/** 좁은 표용 (예: "평②") */
+export function noShort(item) {
+  return item.part ? `${item.part[0]}${noMark(item)}` : noMark(item);
+}
+/** "②, 평행사변형 ③번" */
+export function listItems(items) {
+  return items.map(noName).join(', ') + '번';
+}
+
 /** "③, ⑦, ⑩번" */
 export function listNos(nos) {
   return nos.map(circled).join(', ') + '번';

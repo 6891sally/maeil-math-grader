@@ -98,6 +98,8 @@ input { font-family: inherit; }
 /* ── 문제 풀기 ── */
 .instruction { font-size: 22px; margin: 0 0 14px; color: #5b5470; }
 .items { display: grid; gap: 14px; align-items: start;grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); }
+.section-head { grid-column: 1 / -1; margin: 10px 0 -4px; font-size: 22px; color: #5b5470; }
+.section-head:first-child { margin-top: 0; }
 .item {
   background: var(--card); border: 3px solid var(--line); border-radius: var(--radius);
   padding: 14px 16px; box-shadow: var(--shadow); position: relative;
@@ -132,6 +134,10 @@ input { font-family: inherit; }
 .fin { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
 .fin .bar { width: 76px; height: 3px; background: var(--ink); border-radius: 2px; }
 .fin .in { width: 70px; height: 48px; font-size: 26px; }
+.item .row:has(.shape) { justify-content: center; padding: 0 34px; }
+.item .row:has(.shape) .no { position: absolute; left: 14px; top: 10px; }
+.shape { flex-basis: 100%; display: flex; justify-content: center; margin: 2px 0 4px; }
+.shape svg { max-width: 100%; height: auto; overflow: visible; }
 .mixed { display: inline-flex; align-items: center; gap: 2px; }
 .mixed .whole { font-size: 30px; }
 .item .row:has(.syms) { flex-wrap: nowrap; gap: 4px; }

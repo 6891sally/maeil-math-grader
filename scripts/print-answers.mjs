@@ -2,9 +2,9 @@
 // 사용법: npm run answers
 import { writeFileSync } from 'node:fs';
 import { SEED_WORKSHEETS, seedAnswer } from '../public/js/seed-data.js';
-import { circled } from '../public/js/grading/grade.js';
+import { circled, noName } from '../public/js/grading/grade.js';
 import { lcm } from '../public/js/grading/math.js';
-import { compareSymbol, calcFraction, toMixed } from '../public/js/grading/types.js';
+import { compareSymbol, calcFraction, toMixed, polygonAreaOf, SHAPE_NAME } from '../public/js/grading/types.js';
 
 const ft = (f) => (f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
 
@@ -29,10 +29,12 @@ for (const ws of SEED_WORKSHEETS) {
     z1g0v0l6: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
     zrkqipj8: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
     ku4rynt9: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
+    mdmkyj7f: '정답지 있음 (직사각형과 평행사변형의 넓이 답지.pdf) · 넓이를 계산해서 채점 (정답지와 일치 확인)',
+    rymzzlnt: '정답지 있음 (_1.pdf) · 넓이를 계산해서 채점 (정답지와 일치 확인)',
   }[ws.id];
   lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
   for (const it of ws.items) {
-    const no = circled(it.no);
+    const no = noName(it);
     if (it.answerHash) lines.push(`| ${no} | ${it.problem.text ?? ''} | (정답지 기준, 해시로 저장) | 해시 비교 |`);
     else if (it.type === 'number') lines.push(`| ${no} | ${it.problem.text} | **${seedAnswer(it)}** | 해시 비교 |`);
     else if (it.type === 'numberList')
@@ -48,6 +50,10 @@ for (const ws of SEED_WORKSHEETS) {
     } else if (it.type === 'compareFractions') {
       const { a, b } = it.problem;
       lines.push(`| ${no} | ${ft(a)} ○ ${ft(b)} | **${compareSymbol(a, b)}** | 두 분수 크기 비교 |`);
+    } else if (it.type === 'polygonArea') {
+      const { shape, a, b } = it.problem;
+      const f = shape === 'tri' ? `${a} × ${b} ÷ 2` : `${a} × ${b}`;
+      lines.push(`| ${no} | ${SHAPE_NAME[shape]} ${shape === 'rect' ? '가로' : '밑변'} ${a}cm, ${shape === 'rect' ? '세로' : '높이'} ${b}cm | **${polygonAreaOf(it.problem)} cm²** | ${f} 계산 |`);
     } else if (it.type === 'fractionCalc') {
       const { a, b, op } = it.problem;
       const r = toMixed(calcFraction(it.problem));

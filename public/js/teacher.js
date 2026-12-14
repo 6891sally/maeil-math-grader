@@ -4,7 +4,7 @@ import {
   doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, collection, query, where, onSnapshot, writeBatch,
 } from './firebase.js';
 import { TEACHER_EMAIL, TEACHER_PASSWORD_SUFFIX, CLASS_SIZE } from './firebase-config.js';
-import { TYPES, getType, circled } from './grading/grade.js';
+import { TYPES, getType, circled, noShort, noName } from './grading/grade.js';
 import { esc } from './grading/types.js';
 import { cellState, isPerfect } from './progress.js';
 import { SEED_WORKSHEETS, buildSeedWorksheet, seedRoster } from './seed-data.js';
@@ -170,7 +170,7 @@ function watchBoard(wsId) {
 function renderBoard() {
   const ws = state.boardWs;
   const byNo = Object.fromEntries(state.boardProgress.map((p) => [p.studentNo, p]));
-  const head = `<tr><th class="name">학생</th>${ws.items.map((it) => `<th>${circled(it.no)}</th>`).join('')}<th>맞음</th></tr>`;
+  const head = `<tr><th class="name">학생</th>${ws.items.map((it) => `<th>${noShort(it)}</th>`).join('')}<th>맞음</th></tr>`;
   const rows = studentNos()
     .map((no) => {
       const p = byNo[no];
@@ -200,7 +200,7 @@ function renderBoard() {
       const tried = state.boardProgress.filter((p) => p.items?.[it.no]);
       const firstWrong = tried.filter((p) => !(p.items[it.no].status === 'correct' && p.items[it.no].tries === 1));
       const rate = tried.length ? Math.round((firstWrong.length / tried.length) * 100) : 0;
-      return `<div class="rate" data-no="${it.no}"><span class="no">${circled(it.no)}</span>
+      return `<div class="rate" data-no="${it.no}"><span class="no">${noShort(it)}</span>
         <span class="track"><span class="fill" style="width:${rate}%"></span></span>
         <span class="val">${tried.length ? `${rate}% (${firstWrong.length}/${tried.length}명)` : '아직 없음'}</span></div>`;
     })
@@ -224,7 +224,8 @@ async function showWrongAnswers(no) {
   const ws = state.boardWs;
   for (const r of $('rateBars').children) r.classList.toggle('on', Number(r.dataset.no) === no);
   $('wrongPanel').hidden = false;
-  $('wrongTitle').textContent = `${circled(no)}번 자주 나온 오답`;
+  const wItem = ws.items.find((it) => it.no === no);
+  $('wrongTitle').textContent = `${wItem ? noName(wItem) : no}번 자주 나온 오답`;
   $('wrongList').innerHTML = '<p class="note">불러오는 중…</p>';
   try {
     if (!state.attemptsCache[ws.id]) {
@@ -279,7 +280,7 @@ async function loadStudent() {
         const per = ws.items
           .map((it) => {
             const ip = p.items?.[it.no];
-            return ip ? `${circled(it.no)}${ip.status === 'correct' ? '✓' : '✗'}${ip.tries}` : `${circled(it.no)}-`;
+            return ip ? `${noShort(it)}${ip.status === 'correct' ? '✓' : '✗'}${ip.tries}` : `${noShort(it)}-`;
           })
           .join(' ');
         const pass = p.done ? (isPerfect(p, ws) ? '🥇 한 번에' : '🏅 통과') : '진행 중';
@@ -378,6 +379,7 @@ function addItemRow({ no, type, values = {}, hint = '', existing = null }) {
   const row = document.createElement('div');
   row.className = 'item-row';
   row._existing = existing;
+  row._orig = existing;
   row.innerHTML = `
     <label>번호<input name="no" class="tin no" inputmode="numeric" value="${esc(no)}"></label>
     <label>유형<select name="type" class="tin">${Object.values(TYPES)
@@ -431,7 +433,9 @@ $('sheetForm').addEventListener('submit', async (e) => {
       } catch (err) {
         throw new Error(`${circled(no)}번: ${err.message}`);
       }
-      items.push({ no, type, hint: row.querySelector('[name=hint]').value.trim(), ...built });
+      // 부분 정보(label, part, section)는 학습지 관리에서 보이지 않지만 그대로 지킵니다
+      const keep = Object.fromEntries(['label', 'part', 'section'].filter((k) => row._orig?.[k] != null).map((k) => [k, row._orig[k]]));
+      items.push({ no, type, hint: row.querySelector('[name=hint]').value.trim(), ...keep, ...built });
     }
   } catch (err) {
     $('formMsg').textContent = err.message;

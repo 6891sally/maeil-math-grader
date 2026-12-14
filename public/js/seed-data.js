@@ -2,7 +2,7 @@
 // 문제만 적혀 있습니다. 정답은 문제에서 계산해서 '해시'로만 저장합니다.
 //   number     → 식을 계산 (evalExpr)
 //   numberList → 약수를 계산 (divisorsOf)
-//   분수 유형  → 정답 저장 없이 규칙으로 채점
+//   분수 유형·도형 넓이 → 정답 저장 없이 규칙(계산)으로 채점
 //   그 밖의 정답 → answerHash 에 미리 만든 해시를 넣음 (npm run hash -- <답안지번호> <문항번호> <정답>)
 // ①번은 학습지에 풀이 예시로 나와 있어서 넣지 않았습니다.
 // 새 학습지는 배열 끝에 추가하고, 교사 화면 '새 학습지 불러오기'로 넣습니다.
@@ -167,6 +167,38 @@ export const SEED_WORKSHEETS = [
       [6, M(8, 3, 4), M(5, 3, 8)], [7, M(8, 4, 5), M(3, 3, 7)], [8, M(4, 8, 9), M(2, 3, 4)],
     ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '-', b, improperOk: true, reduceOk: true }, slots: 1 })),
   },
+  {
+    id: 'mdmkyj7f',
+    semester: '5-1',
+    unitNo: 6,
+    unitName: '다각형의 둘레와 넓이',
+    title: '직사각형과 평행사변형의 넓이',
+    instruction: '',
+    order: 60,
+    // 한 장에 두 부분 → 번호는 종이처럼 각 부분 ②~⑧ (label), 저장용 번호(no)는 평행사변형에 10을 더함
+    items: [
+      ...[[2, 9, 6], [3, 6, 7], [4, 7, 5], [5, 4, 8], [6, 6, 4], [7, 5, 6], [8, 5, 8]].map(([label, a, b]) => ({
+        no: label, label, part: '직사각형', section: '직사각형의 넓이를 구하세요.',
+        type: 'polygonArea', problem: { shape: 'rect', a, b }, slots: 1,
+      })),
+      ...[[2, 9, 6], [3, 8, 7], [4, 9, 7], [5, 9, 5], [6, 6, 7], [7, 7, 4], [8, 8, 5]].map(([label, a, b]) => ({
+        no: label + 10, label, part: '평행사변형', section: '평행사변형의 넓이를 구하세요.',
+        type: 'polygonArea', problem: { shape: 'para', a, b }, slots: 1,
+      })),
+    ],
+  },
+  {
+    id: 'rymzzlnt',
+    semester: '5-1',
+    unitNo: 6,
+    unitName: '다각형의 둘레와 넓이',
+    title: '삼각형의 넓이',
+    instruction: '삼각형의 넓이를 구하세요.',
+    order: 61,
+    items: [
+      [2, 6, 8], [3, 7, 4], [4, 6, 5], [5, 4, 4], [6, 6, 4], [7, 9, 4], [8, 8, 9],
+    ].map(([no, a, b]) => ({ no, type: 'polygonArea', problem: { shape: 'tri', a, b }, slots: 1 })),
+  },
 ];
 
 /** 시드 문항의 정답(정리된 문자열)을 계산합니다. 분수 유형은 null. */
@@ -182,6 +214,7 @@ export async function buildSeedWorksheet(ws) {
   const items = [];
   for (const it of ws.items) {
     const out = { no: it.no, type: it.type, problem: it.problem, hint: it.hint || '' };
+    for (const k of ['label', 'part', 'section']) if (it[k] != null) out[k] = it[k];
     if (it.answerHash) {
       // 계산으로 만들 수 없는 정답: scripts/hash-answer.mjs 로 미리 만든 해시
       out.answerHash = it.answerHash;

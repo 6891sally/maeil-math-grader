@@ -4,7 +4,7 @@ import {
   doc, getDoc, getDocs, setDoc, addDoc, collection, query, where, serverTimestamp,
 } from './firebase.js';
 import { CLASS_SIZE } from './firebase-config.js';
-import { getType, gradeItem, hasBlank, feedbackFor, circled, listNos } from './grading/grade.js';
+import { getType, gradeItem, hasBlank, feedbackFor, noMark, listItems } from './grading/grade.js';
 import { esc } from './grading/types.js';
 import { toHalfWidth } from './grading/normalize.js';
 import { progressId, emptyProgress, applyResults, isPerfect } from './progress.js';
@@ -170,8 +170,8 @@ function openWorksheet(id) {
   $('whoName2').textContent = `${state.studentNo}번`;
   renderItems();
   const p = currentProgress();
-  const wrong = state.ws.items.filter((it) => p.items?.[it.no]?.status === 'wrong').map((it) => it.no);
-  setMsg(p.done ? '모두 맞았어요! 👏' : wrong.length ? `${listNos(wrong)} 다시 풀어 보세요.` : '다 풀면 제출해 주세요.');
+  const wrong = state.ws.items.filter((it) => p.items?.[it.no]?.status === 'wrong');
+  setMsg(p.done ? '모두 맞았어요! 👏' : wrong.length ? `${listItems(wrong)} 다시 풀어 보세요.` : '다 풀면 제출해 주세요.');
   $('submitBtn').disabled = !!p.done;
   show('solve');
 }
@@ -196,8 +196,10 @@ const symInput = (symbols) =>
 function renderItems() {
   const p = currentProgress();
   $('items').innerHTML = state.ws.items
-    .map((item) => {
+    .map((item, i, all) => {
       const t = getType(item.type);
+      // 부분이 바뀌면 그 부분의 안내 문구를 제목으로 (예: 직사각형 → 평행사변형)
+      const head = item.section && item.section !== all[i - 1]?.section ? `<h3 class="section-head">${esc(item.section)}</h3>` : '';
       const ip = p.items?.[item.no];
       const status = ip?.status || '';
       const n = t.slotCount(item);
@@ -220,8 +222,8 @@ function renderItems() {
         fb = `<div class="feedback ${f.kind}">${esc(f.text)}</div>`;
       }
       const mark = status === 'correct' ? '<span class="check">✓</span>' : '';
-      return `<div class="item ${status}" data-no="${item.no}">${mark}
-        <div class="row"><span class="no">${circled(item.no)}</span>${t.problemHtml(item)}${inputs}${t.problemAfterHtml?.(item) ?? ''}</div>${fb}</div>`;
+      return `${head}<div class="item ${status}" data-no="${item.no}">${mark}
+        <div class="row"><span class="no">${noMark(item)}</span>${t.problemHtml(item)}${inputs}${t.problemAfterHtml?.(item) ?? ''}</div>${fb}</div>`;
     })
     .join('');
 
@@ -373,7 +375,7 @@ async function submit() {
     celebrate(isPerfect(next, ws));
   } else {
     $('submitBtn').disabled = false;
-    setMsg(`${listNos(wrongNos)} 다시 풀어 보세요.`, true);
+    setMsg(`${listItems(ws.items.filter((it) => wrongNos.includes(it.no)))} 다시 풀어 보세요.`, true);
     itemEl(wrongNos[0])?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
