@@ -136,6 +136,7 @@ input { font-family: inherit; }
 .fin .in { width: 70px; height: 48px; font-size: 26px; }
 .item .row:has(.shape) { justify-content: center; padding: 0 34px; }
 .item .row:has(.shape) .no { position: absolute; left: 14px; top: 10px; }
+.done-num { color: var(--green); }
 .shape { flex-basis: 100%; display: flex; justify-content: center; margin: 2px 0 4px; }
 .shape svg { max-width: 100%; height: auto; overflow: visible; }
 .mixed { display: inline-flex; align-items: center; gap: 2px; }

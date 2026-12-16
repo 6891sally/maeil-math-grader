@@ -362,13 +362,22 @@ registerType({
   },
 });
 
-// ── polygonArea: 직사각형·평행사변형·삼각형의 넓이 ─────────────
-// 문제: { shape: 'rect' | 'para' | 'tri', a, b } — a: 가로(밑변), b: 세로(높이), 단위 cm
+// ── polygonArea: 직사각형·평행사변형·삼각형·사다리꼴·마름모의 넓이 ─
+// 문제: { shape, a, b, c? } (단위 cm)
+//   rect  a 가로, b 세로            para/tri  a 밑변, b 높이
+//   trap  a 윗변, b 아랫변, c 높이   rhom      a 가로 대각선, b 세로 대각선
 // 그림을 SVG로 그려 보여 주고, 정답을 저장하지 않고 넓이를 계산해서 채점합니다.
-export const SHAPE_NAME = { rect: '직사각형', para: '평행사변형', tri: '삼각형' };
+export const SHAPE_NAME = { rect: '직사각형', para: '평행사변형', tri: '삼각형', trap: '사다리꼴', rhom: '마름모' };
 
-export function polygonAreaOf({ shape, a, b }) {
-  return shape === 'tri' ? (a * b) / 2 : a * b;
+export function polygonAreaOf({ shape, a, b, c }) {
+  if (shape === 'trap') return ((a + b) * c) / 2;
+  return shape === 'tri' || shape === 'rhom' ? (a * b) / 2 : a * b;
+}
+
+/** 2로 나누기 전 값 (삼각형·사다리꼴·마름모에서 ÷ 2를 잊은 답) */
+function beforeHalf({ shape, a, b, c }) {
+  if (shape === 'trap') return (a + b) * c;
+  return shape === 'tri' || shape === 'rhom' ? a * b : null;
 }
 
 function parseShape(s) {
@@ -376,34 +385,94 @@ function parseShape(s) {
   if (/^(직사각형|정사각형|사각형|rect)$/i.test(t)) return 'rect';
   if (/^(평행사변형|para)$/i.test(t)) return 'para';
   if (/^(삼각형|tri)$/i.test(t)) return 'tri';
+  if (/^(사다리꼴|trap)$/i.test(t)) return 'trap';
+  if (/^(마름모|rhom)$/i.test(t)) return 'rhom';
   return null;
 }
 
+/** 그림 설명 (화면 읽기용, 정답확인표) */
+export function shapeText({ shape, a, b, c }) {
+  const n = SHAPE_NAME[shape];
+  if (shape === 'rect') return `${n} 가로 ${a}cm, 세로 ${b}cm`;
+  if (shape === 'trap') return `${n} 윗변 ${a}cm, 아랫변 ${b}cm, 높이 ${c}cm`;
+  if (shape === 'rhom') return `${n} 대각선 ${a}cm, ${b}cm`;
+  return `${n} 밑변 ${a}cm, 높이 ${b}cm`;
+}
+
+/** 넓이 식 (정답확인표) */
+export function areaFormula({ shape, a, b, c }) {
+  if (shape === 'trap') return `(${a} + ${b}) × ${c} ÷ 2`;
+  return shape === 'tri' || shape === 'rhom' ? `${a} × ${b} ÷ 2` : `${a} × ${b}`;
+}
+
 /** 도형 그림 (학습지처럼 길이 표시) */
-export function shapeSvg({ shape, a, b }) {
+export function shapeSvg({ shape, a, b, c }) {
   const S = 18; // 1 cm 당 px
-  const W = a * S;
-  const H = b * S;
   const ink = 'var(--ink, #3b3350)';
   const dim = '#5cc6e0';
   const txt = (x, y, s, anchor = 'middle') =>
-    `<text x="${x}" y="${y}" font-size="19" text-anchor="${anchor}" dominant-baseline="middle" fill="${ink}">${esc(s)} cm</text>`;
+    `<text x="${x}" y="${y}" font-size="19" text-anchor="${anchor}" dominant-baseline="middle" fill="${ink}" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(s)} cm</text>`;
   const right = (x, y) => `<path d="M${x} ${y - 8}h8v8" fill="none" stroke="#e05a5a" stroke-width="1.5"/>`;
+  const arcTop = (x, y, w) => `<path d="M${x} ${y - 2}q${w / 2} -12 ${w} 0" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>`;
+  const arcBottom = (x, y, w) => `<path d="M${x} ${y + 2}q${w / 2} 12 ${w} 0" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>`;
+  const arcSide = (x, y, h) => `<path d="M${x + 2} ${y}q12 ${h / 2} 0 ${h}" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>`;
+  const poly = (pts) => `<polygon points="${pts.map((p) => p.join(',')).join(' ')}" fill="#fff" stroke="${ink}" stroke-width="2"/>`;
+  const dash = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ink}" stroke-dasharray="4 3"/>`;
   let body;
   let vw;
   let vh;
   if (shape === 'rect') {
+    const W = a * S;
+    const H = b * S;
     const x0 = 10;
     const y0 = 30;
     body =
       `<rect x="${x0}" y="${y0}" width="${W}" height="${H}" fill="#fff" stroke="${ink}" stroke-width="2"/>` +
-      `<path d="M${x0} ${y0 - 2}q${W / 2} -12 ${W} 0" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>` +
-      `<path d="M${x0 + W + 2} ${y0}q12 ${H / 2} 0 ${H}" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>` +
+      arcTop(x0, y0, W) + arcSide(x0 + W, y0, H) +
       txt(x0 + W / 2, y0 - 15, a) +
       txt(x0 + W + 12, y0 + H / 2, b, 'start');
     vw = x0 + W + 66;
     vh = y0 + H + 10;
+  } else if (shape === 'trap') {
+    const T = a * S;
+    const B = b * S;
+    const H = c * S;
+    const Wm = Math.max(T, B);
+    const x0 = 10;
+    const y0 = 30;
+    const yb = y0 + H;
+    const xt = x0 + (Wm - T) / 2;
+    const xb = x0 + (Wm - B) / 2;
+    const hx = x0 + Wm / 2;
+    body =
+      poly([[xb, yb], [xb + B, yb], [xt + T, y0], [xt, y0]]) +
+      dash(hx, y0, hx, yb) + right(hx, yb) + arcSide(hx, y0, H) +
+      arcTop(xt, y0, T) + arcBottom(xb, yb, B) +
+      txt(xt + T / 2, y0 - 15, a) +
+      txt(xb + B / 2, yb + 18, b) +
+      txt(hx + 14, y0 + H / 2, c, 'start');
+    vw = Math.max(x0 + Wm, hx + 72) + 10;
+    vh = yb + 32;
+  } else if (shape === 'rhom') {
+    const W = a * S * 1.2; // 마름모는 조금 크게
+    const H = b * S * 1.2;
+    const x0 = 10;
+    const y0 = 10;
+    const cx = x0 + W / 2;
+    const cy = y0 + H / 2;
+    body =
+      poly([[x0, cy], [cx, y0], [x0 + W, cy], [cx, y0 + H]]) +
+      dash(x0, cy, x0 + W, cy) + dash(cx, y0, cx, y0 + H) +
+      `<path d="M${cx} ${cy - 8}h8v8" fill="none" stroke="#e05a5a" stroke-width="1.5"/>` +
+      `<path d="M${cx + 2} ${y0}q12 ${H / 2} 0 ${H}" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>` +
+      `<path d="M${x0} ${cy + 2}q${W / 2} 12 ${W} 0" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>` +
+      txt(cx + 8, cy - 14, b, 'start') +
+      txt(cx - 8, cy + 15, a, 'end');
+    vw = x0 + W + 10;
+    vh = y0 + H + 10;
   } else {
+    const W = a * S;
+    const H = b * S;
     const x0 = 10;
     const y0 = 10;
     const yb = y0 + H; // 밑변 y
@@ -412,12 +481,9 @@ export function shapeSvg({ shape, a, b }) {
     const hx = shape === 'para' ? x0 + sk + (W - sk) * 0.5 : apex; // 높이 선 x
     body =
       (shape === 'para'
-        ? `<polygon points="${x0},${yb} ${x0 + W},${yb} ${x0 + W + sk},${y0} ${x0 + sk},${y0}" fill="#fff" stroke="${ink}" stroke-width="2"/>`
-        : `<polygon points="${x0},${yb} ${x0 + W},${yb} ${apex},${y0}" fill="#fff" stroke="${ink}" stroke-width="2"/>`) +
-      `<line x1="${hx}" y1="${y0}" x2="${hx}" y2="${yb}" stroke="${ink}" stroke-dasharray="4 3"/>` +
-      right(hx, yb) +
-      `<path d="M${hx + 2} ${y0}q12 ${H / 2} 0 ${H}" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>` +
-      `<path d="M${x0} ${yb + 2}q${W / 2} 12 ${W} 0" fill="none" stroke="${dim}" stroke-dasharray="3 3"/>` +
+        ? poly([[x0, yb], [x0 + W, yb], [x0 + W + sk, y0], [x0 + sk, y0]])
+        : poly([[x0, yb], [x0 + W, yb], [apex, y0]])) +
+      dash(hx, y0, hx, yb) + right(hx, yb) + arcSide(hx, y0, H) + arcBottom(x0, yb, W) +
       (shape === 'tri'
         ? `<line x1="${hx + 9}" y1="${y0 + H / 2}" x2="${x0 + W + 8}" y2="${y0 + H / 2}" stroke="${ink}"/>` + txt(x0 + W + 12, y0 + H / 2, b, 'start')
         : txt(hx + 14, y0 + H / 2, b, 'start')) +
@@ -425,47 +491,59 @@ export function shapeSvg({ shape, a, b }) {
     vw = Math.max(x0 + W + sk, hx + 72, shape === 'tri' ? x0 + W + 70 : 0) + 10;
     vh = yb + 32;
   }
-  const label = `${SHAPE_NAME[shape]}: ${shape === 'rect' ? '가로' : '밑변'} ${a} cm, ${shape === 'rect' ? '세로' : '높이'} ${b} cm`;
-  return `<span class="shape"><svg width="${vw}" height="${vh}" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${esc(label)}">${body}</svg></span>`;
+  return `<span class="shape"><svg width="${vw}" height="${vh}" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${esc(shapeText({ shape, a, b, c }))}">${body}</svg></span>`;
 }
 
 registerType({
   id: 'polygonArea',
-  label: '도형의 넓이 (직사각형·평행사변형·삼각형)',
+  label: '도형의 넓이 (직사각형·평행사변형·삼각형·사다리꼴·마름모)',
   input: 'int',
   slotCount: () => 1,
   problemHtml: (item) => shapeSvg(item.problem),
   problemAfterHtml: () => `<span class="ptext">cm²</span>`,
+  doneHtml: (item) => `<span class="ptext done-num">${polygonAreaOf(item.problem)}</span>`,
   async grade(item, inputs) {
     const v = normalizeInt(inputs[0]);
     if (v === null) return no('empty');
-    const { shape, a, b } = item.problem;
+    const { shape, a, b, c } = item.problem;
     const got = Number(v);
     if (got === polygonAreaOf(item.problem)) return ok;
-    if (shape === 'tri' && got === a * b) return no('notHalved');
-    if (got === 2 * (a + b) || (shape === 'tri' && got === a + b)) return no('perimeter');
+    if (got === beforeHalf(item.problem)) return no('notHalved');
+    const sums = shape === 'trap' ? [a + b + c] : shape === 'rect' || shape === 'para' ? [2 * (a + b)] : [a + b];
+    if (sums.includes(got)) return no('perimeter');
     return no('wrong');
   },
-  defaultHint: '(직사각형) 가로 × 세로, (평행사변형) 밑변 × 높이, (삼각형) 밑변 × 높이 ÷ 2 예요.',
+  defaultHint: '(직사각형) 가로 × 세로, (평행사변형) 밑변 × 높이, (삼각형) 밑변 × 높이 ÷ 2, (사다리꼴) (윗변 + 아랫변) × 높이 ÷ 2, (마름모) 한 대각선 × 다른 대각선 ÷ 2 예요.',
   nearMiss: {
-    notHalved: '거의 다 왔어요! 삼각형은 밑변 × 높이를 2로 나누어야 해요.',
-    perimeter: '길이를 더했네요. 넓이는 두 길이를 곱해서 구해요.',
+    notHalved: '거의 다 왔어요! 마지막에 2로 나누었나요?',
+    perimeter: '길이를 더하기만 했네요. 넓이를 구하는 식을 다시 떠올려 보세요.',
   },
   editor: {
     fields: [
-      { key: 'shape', label: '도형 (직사각형/평행사변형/삼각형)', placeholder: '직사각형' },
-      { key: 'a', label: '가로 또는 밑변 (cm)', placeholder: '6' },
-      { key: 'b', label: '세로 또는 높이 (cm)', placeholder: '4' },
+      { key: 'shape', label: '도형 (직사각형/평행사변형/삼각형/사다리꼴/마름모)', placeholder: '직사각형' },
+      { key: 'a', label: '가로·밑변·윗변·대각선 (cm)', placeholder: '6' },
+      { key: 'b', label: '세로·높이·아랫변·다른 대각선 (cm)', placeholder: '4' },
+      { key: 'c', label: '사다리꼴의 높이 (cm, 사다리꼴만)', placeholder: '' },
     ],
-    toForm: (item) => ({ shape: SHAPE_NAME[item.problem.shape], a: String(item.problem.a), b: String(item.problem.b) }),
+    toForm: (item) => ({
+      shape: SHAPE_NAME[item.problem.shape], a: String(item.problem.a), b: String(item.problem.b),
+      c: item.problem.c == null ? '' : String(item.problem.c),
+    }),
     async build(v) {
       const shape = parseShape(v.shape || '직사각형');
-      if (!shape) throw new Error('도형은 직사각형, 평행사변형, 삼각형 중 하나로 적어 주세요.');
-      const a = Number(normalizeInt(v.a));
-      const b = Number(normalizeInt(v.b));
-      if (!(a > 0 && b > 0 && a <= 20 && b <= 20)) throw new Error('길이는 1~20 사이의 자연수로 적어 주세요.');
-      if (shape === 'tri' && (a * b) % 2) throw new Error('삼각형 넓이가 자연수가 되도록 밑변이나 높이를 짝수로 해 주세요.');
-      return { problem: { shape, a, b }, slots: 1 };
+      if (!shape) throw new Error('도형은 직사각형, 평행사변형, 삼각형, 사다리꼴, 마름모 중 하나로 적어 주세요.');
+      const len = (x) => Number(normalizeInt(x));
+      const ok20 = (n) => n > 0 && n <= 20;
+      const a = len(v.a);
+      const b = len(v.b);
+      if (!(ok20(a) && ok20(b))) throw new Error('길이는 1~20 사이의 자연수로 적어 주세요.');
+      const problem = { shape, a, b };
+      if (shape === 'trap') {
+        problem.c = len(v.c);
+        if (!ok20(problem.c)) throw new Error('사다리꼴의 높이를 1~20 사이의 자연수로 적어 주세요.');
+      }
+      if (!Number.isInteger(polygonAreaOf(problem))) throw new Error('넓이가 자연수가 되도록 길이를 바꿔 주세요. (2로 나누어떨어져야 해요)');
+      return { problem, slots: 1 };
     },
   },
 });

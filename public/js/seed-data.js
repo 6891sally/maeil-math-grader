@@ -199,6 +199,30 @@ export const SEED_WORKSHEETS = [
       [2, 6, 8], [3, 7, 4], [4, 6, 5], [5, 4, 4], [6, 6, 4], [7, 9, 4], [8, 8, 9],
     ].map(([no, a, b]) => ({ no, type: 'polygonArea', problem: { shape: 'tri', a, b }, slots: 1 })),
   },
+  {
+    id: 'epa1m6vq',
+    semester: '5-1',
+    unitNo: 6,
+    unitName: '다각형의 둘레와 넓이',
+    title: '사다리꼴의 넓이',
+    instruction: '사다리꼴의 넓이를 구하세요.',
+    order: 62,
+    items: [ // [번호, 윗변, 아랫변, 높이]
+      [2, 8, 10, 11], [3, 10, 11, 10], [4, 11, 6, 6], [5, 8, 6, 11], [6, 10, 6, 8], [7, 7, 11, 9], [8, 6, 9, 10],
+    ].map(([no, a, b, c]) => ({ no, type: 'polygonArea', problem: { shape: 'trap', a, b, c }, slots: 1 })),
+  },
+  {
+    id: '08mixnji',
+    semester: '5-1',
+    unitNo: 6,
+    unitName: '다각형의 둘레와 넓이',
+    title: '마름모의 넓이',
+    instruction: '마름모의 넓이를 구하세요.',
+    order: 63,
+    items: [ // [번호, 가로 대각선, 세로 대각선]
+      [2, 11, 8], [3, 9, 6], [4, 8, 6], [5, 7, 6], [6, 8, 8], [7, 6, 6], [8, 8, 11],
+    ].map(([no, a, b]) => ({ no, type: 'polygonArea', problem: { shape: 'rhom', a, b }, slots: 1 })),
+  },
 ];
 
 /** 시드 문항의 정답(정리된 문자열)을 계산합니다. 분수 유형은 null. */

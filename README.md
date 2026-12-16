@@ -64,7 +64,7 @@ firestore.rules          ★ 보안 규칙 (교사 uid 넣는 곳)
 | `equivalentFractions` | 분수 n개 | 모두 크기가 같고, 원래 분수와 다르고, 서로 다름 (5/10 같은 다른 답도 맞음) | `notEqual`, `same`, `duplicate` |
 | `compareFractions` | 기호 버튼 >, =, < | 두 분수(대분수는 `{w, n, d}`)의 크기를 직접 비교 | `wrong` |
 | `fractionCalc` | 자연수 칸(비워도 됨) + 분수 칸 | 계산한 값과 크기가 같고, 기약분수이며, 분수 부분이 진분수(대분수 꼴) | `wrong`, `improper`, `notReduced` |
-| `polygonArea` | 숫자 1칸 + 도형 그림(SVG) | 직사각형·평행사변형은 가로(밑변)×세로(높이), 삼각형은 ÷2 한 값 | `wrong`, `notHalved`, `perimeter` |
+| `polygonArea` | 숫자 1칸 + 도형 그림(SVG) | 직사각형·평행사변형·삼각형·사다리꼴·마름모의 넓이를 길이로 계산 | `wrong`, `notHalved`, `perimeter` |
 
 - '거의 맞은' 경우(`order`, `notLCD`, `notCommon`, `same`, `duplicate`)엔 일반 힌트 대신 따로 안내해요.
   예: "크기는 맞아요! 그런데 공통분모를 최소공배수로 해 볼까요?"

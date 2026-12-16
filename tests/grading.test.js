@@ -316,7 +316,7 @@ describe('polygonArea', () => {
     const t = getType('polygonArea');
     const built = await t.editor.build({ shape: '평행사변형', a: '8', b: '7' });
     assert.deepEqual(built.problem, { shape: 'para', a: 8, b: 7 });
-    assert.deepEqual(t.editor.toForm(built), { shape: '평행사변형', a: '8', b: '7' });
+    assert.deepEqual(t.editor.toForm(built), { shape: '평행사변형', a: '8', b: '7', c: '' });
     await assert.rejects(t.editor.build({ shape: '원', a: '8', b: '7' }));
     await assert.rejects(t.editor.build({ shape: '삼각형', a: '3', b: '5' }));
   });
@@ -332,5 +332,33 @@ describe('부분 번호 (label, part)', () => {
     assert.equal(noShort(p), '평③');
     assert.equal(noMark({ no: 5 }), '⑤');
     assert.equal(listItems([r, p]), '직사각형 ③, 평행사변형 ③번');
+  });
+});
+
+describe('polygonArea 사다리꼴·마름모', () => {
+  const trap = { no: 2, type: 'polygonArea', problem: { shape: 'trap', a: 8, b: 10, c: 11 }, slots: 1 };
+  const rhom = { no: 2, type: 'polygonArea', problem: { shape: 'rhom', a: 11, b: 8 }, slots: 1 };
+  test('넓이 계산 채점', async () => {
+    assert.equal((await gradeItem(trap, ['99'], ctx)).correct, true);
+    assert.equal((await gradeItem(trap, ['198'], ctx)).reason, 'notHalved');
+    assert.equal((await gradeItem(trap, ['29'], ctx)).reason, 'perimeter');
+    assert.equal((await gradeItem(rhom, ['44'], ctx)).correct, true);
+    assert.equal((await gradeItem(rhom, ['88'], ctx)).reason, 'notHalved');
+    assert.equal((await gradeItem(rhom, ['45'], ctx)).reason, 'wrong');
+  });
+  test('그림', () => {
+    const t = getType('polygonArea');
+    assert.match(t.problemHtml(trap), /11 cm/);
+    assert.match(t.problemHtml(rhom), /<svg/);
+  });
+  test('교사 폼', async () => {
+    const t = getType('polygonArea');
+    const built = await t.editor.build({ shape: '사다리꼴', a: '8', b: '10', c: '11' });
+    assert.deepEqual(built.problem, { shape: 'trap', a: 8, b: 10, c: 11 });
+    assert.equal(t.editor.toForm(built).c, '11');
+    await assert.rejects(t.editor.build({ shape: '사다리꼴', a: '8', b: '10', c: '' }));
+    await assert.rejects(t.editor.build({ shape: '사다리꼴', a: '3', b: '4', c: '5' }));
+    assert.deepEqual((await t.editor.build({ shape: '마름모', a: '6', b: '6' })).problem, { shape: 'rhom', a: 6, b: 6 });
+    await assert.rejects(t.editor.build({ shape: '마름모', a: '3', b: '5' }));
   });
 });
