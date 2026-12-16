@@ -362,3 +362,29 @@ describe('polygonArea 사다리꼴·마름모', () => {
     await assert.rejects(t.editor.build({ shape: '마름모', a: '3', b: '5' }));
   });
 });
+
+describe('fractionCalc 곱셈 (자연수 포함)', () => {
+  const mx = (w, n, d) => ({ w: String(w), n: String(n), d: String(d) });
+  const N = (w) => ({ w, n: 0, d: 1 });
+  const item = { no: 2, type: 'fractionCalc', problem: { a: { w: 2, n: 3, d: 4 }, op: '×', b: N(6), improperOk: true, reduceOk: true }, slots: 1 };
+  test('16 1/2, 33/2, 66/4 모두 정답', async () => {
+    assert.equal((await gradeItem(item, [mx(16, 1, 2)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx('', 33, 2)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx('', 66, 4)], ctx)).correct, true);
+    assert.equal((await gradeItem(item, [mx(12, 3, 4)], ctx)).reason, 'wrong');
+  });
+  test('자연수 표시와 곱셈 힌트', () => {
+    const t = getType('fractionCalc');
+    const html = t.problemHtml(item);
+    assert.match(html, /×/);
+    assert.match(html, /<span class="ptext">6<\/span>/);
+    assert.match(feedbackFor(item, 'wrong').text, /곱해/);
+    assert.match(feedbackFor({ ...item, problem: { ...item.problem, op: '+' } }, 'wrong').text, /통분/);
+  });
+  test('교사 폼: 자연수와 ×', async () => {
+    const t = getType('fractionCalc');
+    const built = await t.editor.build({ a: '6', op: 'x', b: '3/8' });
+    assert.deepEqual(built.problem, { a: { w: 6, n: 0, d: 1 }, b: { n: 3, d: 8 }, op: '×' });
+    assert.equal(t.editor.toForm(built).a, '6');
+  });
+});

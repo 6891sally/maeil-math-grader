@@ -395,7 +395,7 @@ function addItemRow({ no, type, values = {}, hint = '', existing = null }) {
         row._existing && f.secret ? '비우면 기존 정답 유지' : f.placeholder,
       )}" value="${esc(vals[f.key] ?? '')}"></label>`)
       .join('');
-    row.querySelector('[name=hint]').placeholder = t.defaultHint;
+    row.querySelector('[name=hint]').placeholder = t.hintFor?.(row._existing) || t.defaultHint;
   };
   fillFields(values);
   row.querySelector('[name=type]').addEventListener('change', () => {

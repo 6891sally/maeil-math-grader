@@ -6,7 +6,7 @@ import { circled, noName } from '../public/js/grading/grade.js';
 import { lcm } from '../public/js/grading/math.js';
 import { compareSymbol, calcFraction, toMixed, polygonAreaOf, shapeText, areaFormula } from '../public/js/grading/types.js';
 
-const ft = (f) => (f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
+const ft = (f) => (f.w && !f.n ? `${f.w}` : f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
 
 const lines = [
   '# 예시 학습지 정답 확인표',
@@ -33,6 +33,10 @@ for (const ws of SEED_WORKSHEETS) {
     rymzzlnt: '정답지 있음 (_1.pdf) · 넓이를 계산해서 채점 (정답지와 일치 확인)',
     epa1m6vq: '정답지 있음 (_1.pdf) · 넓이를 계산해서 채점 (정답지와 일치 확인)',
     '08mixnji': '정답지 있음 (_1.pdf) · 넓이를 계산해서 채점 (정답지와 일치 확인)',
+    t4clkbef: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
+    j9g0vxvn: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
+    dpk5cj7b: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
+    '40m749g2': '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
   }[ws.id];
   lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
   for (const it of ws.items) {
@@ -61,7 +65,7 @@ for (const ws of SEED_WORKSHEETS) {
       const alt = it.problem.improperOk && r.w ? ` (또는 ${r.w * r.d + r.n}/${r.d})` : '';
       const rules = [it.problem.improperOk ? '가분수도 정답' : '대분수로', it.problem.reduceOk ? '약분 안 해도 정답' : '기약분수로'];
       const how = `계산해서 크기 비교 (${rules.join(', ')})`;
-      lines.push(`| ${no} | ${ft(a)} ${op === '-' ? '−' : '+'} ${ft(b)} | **${ans}**${alt} | ${how} |`);
+      lines.push(`| ${no} | ${ft(a)} ${{ '-': '−', '×': '×' }[op] ?? '+'} ${ft(b)} | **${ans}**${alt} | ${how} |`);
     }
   }
   lines.push('');

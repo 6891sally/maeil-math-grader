@@ -14,6 +14,7 @@
 //   separator    입력 칸 사이 기호 (기본 ',')
 //   grade        채점 → { correct, reason }
 //   defaultHint  기본 힌트 (교사가 문항별 힌트를 적으면 그게 우선)
+//   hintFor      (선택) 문항에 따라 다른 기본 힌트 (null 이면 defaultHint)
 //   nearMiss     '거의 맞은' reason별 안내 문구 (힌트 대신 보여 줌)
 //   editor       교사 화면 '학습지 관리'의 입력 칸과 저장 방법
 //
@@ -233,18 +234,21 @@ registerType({
 const improper = (f) => ({ n: (f.w || 0) * f.d + f.n, d: f.d });
 
 export function mixedHtml(f) {
+  if (f.w && !f.n) return `<span class="ptext">${esc(f.w)}</span>`; // 자연수 (예: 6 → { w: 6, n: 0, d: 1 })
   return f.w ? `<span class="mixed"><span class="whole">${esc(f.w)}</span>${fracHtml(f.n, f.d)}</span>` : fracHtml(f.n, f.d);
 }
 
-/** 교사 폼의 "2 1/7" 또는 "85/2"를 분수로 */
+/** 교사 폼의 "2 1/7" 또는 "85/2"를 분수로 ("6" 같은 자연수는 { w: 6, n: 0, d: 1 }) */
 export function parseMixedText(s) {
+  const whole = String(s ?? '').trim().match(/^(\d+)$/);
+  if (whole) return Number(whole[1]) > 0 ? { w: Number(whole[1]), n: 0, d: 1 } : null;
   const m = String(s ?? '').trim().match(/^(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
   if (!m || Number(m[3]) === 0) return null;
   const f = { n: Number(m[2]), d: Number(m[3]) };
   if (m[1] && Number(m[1]) > 0) f.w = Number(m[1]);
   return f;
 }
-const mixedText = (f) => (f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
+const mixedText = (f) => (f.w && !f.n ? `${f.w}` : f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
 
 export function compareSymbol(a, b) {
   const x = improper(a);
@@ -285,8 +289,8 @@ registerType({
   },
 });
 
-// ── fractionCalc: 분수의 덧셈·뺄셈 (진분수·대분수) ─────────────
-// 문제: { a, b, op: '+' | '-', improperOk? } — a, b는 { n, d } 또는 대분수 { w, n, d }
+// ── fractionCalc: 분수의 덧셈·뺄셈·곱셈 (진분수·대분수·자연수) ───
+// 문제: { a, b, op: '+' | '-' | '×', improperOk? } — a, b는 { n, d }, 대분수 { w, n, d }, 자연수 { w, n: 0, d: 1 }
 // improperOk: true 이면 13/12 같은 가분수 답도 정답 (기약분수는 지켜야 함)
 // reduceOk: true 이면 약분하지 않은 답(예: 10/12)도 정답
 // 답은 자연수 칸(비워도 됨) + 분수 칸. 정답을 저장하지 않고 계산해서 채점합니다.
@@ -294,7 +298,7 @@ registerType({
 export function calcFraction({ a, b, op }) {
   const x = improper(a);
   const y = improper(b);
-  const n = op === '-' ? x.n * y.d - y.n * x.d : x.n * y.d + y.n * x.d;
+  const n = op === '×' ? x.n * y.n : op === '-' ? x.n * y.d - y.n * x.d : x.n * y.d + y.n * x.d;
   const d = x.d * y.d;
   const g = gcd(Math.abs(n), d) || 1;
   return { n: n / g, d: d / g };
@@ -305,11 +309,11 @@ export function toMixed({ n, d }) {
   return { w: Math.floor(n / d), n: n % d, d };
 }
 
-const OP_TEXT = { '+': '+', '-': '−' };
+const OP_TEXT = { '+': '+', '-': '−', '×': '×' };
 
 registerType({
   id: 'fractionCalc',
-  label: '분수의 덧셈·뺄셈',
+  label: '분수의 덧셈·뺄셈·곱셈',
   input: 'mixed',
   slotCount: () => 1,
   problemHtml: ({ problem: { a, b, op } }) =>
@@ -329,14 +333,17 @@ registerType({
     return ok;
   },
   defaultHint: '두 분모의 최소공배수로 통분한 다음 계산해 보세요.',
+  // 문항에 따라 다른 기본 힌트 (예전 grade.js가 캐시돼 있어도 defaultHint 문자열은 그대로 쓰여서 안전)
+  hintFor: (item) =>
+    item?.problem?.op === '×' ? '대분수는 가분수로 바꾼 다음, 분자는 분자끼리 분모는 분모끼리 곱해 보세요.' : null,
   nearMiss: {
     improper: '크기는 맞아요! 가분수를 대분수로 바꿔 볼까요?',
     notReduced: '크기는 맞아요! 약분해서 기약분수로 나타내 볼까요?',
   },
   editor: {
     fields: [
-      { key: 'a', label: '앞 분수', placeholder: '2 3/4 또는 1/2' },
-      { key: 'op', label: '+ 또는 −', placeholder: '+' },
+      { key: 'a', label: '앞 수', placeholder: '2 3/4, 1/2 또는 6' },
+      { key: 'op', label: '+, − 또는 ×', placeholder: '+' },
       { key: 'b', label: '뒤 분수', placeholder: '1 1/3' },
       { key: 'improper', label: '가분수 답도 정답 (O/X)', placeholder: 'X' },
       { key: 'reduce', label: '약분 안 해도 정답 (O/X)', placeholder: 'X' },
@@ -349,9 +356,9 @@ registerType({
     async build(v) {
       const a = parseMixedText(v.a);
       const b = parseMixedText(v.b);
-      const op = { '+': '+', '-': '-', '−': '-', '－': '-', '＋': '+' }[String(v.op ?? '').trim() || '+'];
-      if (!a || !b) throw new Error('분수를 3/4 또는 대분수는 2 1/7처럼 적어 주세요.');
-      if (!op) throw new Error('+ 또는 − 를 적어 주세요.');
+      const op = { '+': '+', '-': '-', '−': '-', '－': '-', '＋': '+', '×': '×', x: '×', X: '×', '*': '×', '＊': '×' }[String(v.op ?? '').trim() || '+'];
+      if (!a || !b) throw new Error('분수를 3/4, 대분수는 2 1/7, 자연수는 6처럼 적어 주세요.');
+      if (!op) throw new Error('+, − 또는 × 를 적어 주세요.');
       if (calcFraction({ a, b, op }).n < 0) throw new Error('답이 0보다 작아요. 앞뒤 분수를 확인해 주세요.');
       const problem = { a, b, op };
       const yes = (x) => /^(o|ㅇ|예|네|y|yes)$/i.test(String(x ?? '').trim());

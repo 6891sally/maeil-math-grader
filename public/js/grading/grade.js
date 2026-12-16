@@ -35,7 +35,7 @@ export function feedbackFor(item, reason) {
   const t = getType(item.type);
   if (reason && t.nearMiss?.[reason]) return { kind: 'near', text: t.nearMiss[reason] };
   const custom = String(item.hint ?? '').trim();
-  return { kind: 'hint', text: custom || t.defaultHint };
+  return { kind: 'hint', text: custom || t.hintFor?.(item) || t.defaultHint };
 }
 
 /** ①②③ … (1~50) */

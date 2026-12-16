@@ -12,6 +12,7 @@ import { hashAnswer } from './grading/hash.js';
 
 const F = (n, d) => ({ n, d });
 const M = (w, n, d) => ({ w, n, d }); // 대분수 w n/d
+const N = (w) => ({ w, n: 0, d: 1 }); // 자연수
 
 export const SEED_WORKSHEETS = [
   {
@@ -222,6 +223,58 @@ export const SEED_WORKSHEETS = [
     items: [ // [번호, 가로 대각선, 세로 대각선]
       [2, 11, 8], [3, 9, 6], [4, 8, 6], [5, 7, 6], [6, 8, 8], [7, 6, 6], [8, 8, 11],
     ].map(([no, a, b]) => ({ no, type: 'polygonArea', problem: { shape: 'rhom', a, b }, slots: 1 })),
+  },
+  {
+    id: 't4clkbef',
+    semester: '5-2',
+    unitNo: 2,
+    unitName: '분수의 곱셈',
+    title: '진분수×진분수',
+    instruction: '곱셈을 하세요. (약분하지 않아도, 가분수로 써도 정답이에요)',
+    order: 220,
+    items: [
+      [2, F(4, 7), F(3, 4)], [3, F(4, 5), F(3, 5)], [4, F(3, 4), F(3, 5)], [5, F(5, 6), F(3, 4)],
+      [6, F(3, 4), F(5, 8)], [7, F(4, 5), F(3, 7)], [8, F(5, 7), F(5, 6)],
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '×', b, improperOk: true, reduceOk: true }, slots: 1 })),
+  },
+  {
+    id: 'j9g0vxvn',
+    semester: '5-2',
+    unitNo: 2,
+    unitName: '분수의 곱셈',
+    title: '진분수×자연수',
+    instruction: '곱셈을 하세요. (약분하지 않아도, 가분수로 써도 정답이에요)',
+    order: 221,
+    items: [
+      [2, N(8), F(4, 7)], [3, N(9), F(5, 6)], [4, N(3), F(3, 4)], [5, F(4, 5), N(3)],
+      [6, N(5), F(3, 4)], [7, F(7, 8), N(9)], [8, F(8, 9), N(5)],
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '×', b, improperOk: true, reduceOk: true }, slots: 1 })),
+  },
+  {
+    id: 'dpk5cj7b',
+    semester: '5-2',
+    unitNo: 2,
+    unitName: '분수의 곱셈',
+    title: '대분수×자연수',
+    instruction: '곱셈을 하세요. (약분하지 않아도, 가분수로 써도 정답이에요)',
+    order: 222,
+    items: [
+      [2, M(2, 3, 4), N(6)], [3, M(4, 5, 8), N(9)], [4, N(9), M(2, 3, 5)], [5, M(3, 3, 4), N(3)],
+      [6, M(2, 3, 8), N(6)], [7, N(8), M(3, 3, 5)], [8, N(9), M(2, 6, 7)],
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '×', b, improperOk: true, reduceOk: true }, slots: 1 })),
+  },
+  {
+    id: '40m749g2',
+    semester: '5-2',
+    unitNo: 2,
+    unitName: '분수의 곱셈',
+    title: '대분수×대분수',
+    instruction: '곱셈을 하세요. (약분하지 않아도, 가분수로 써도 정답이에요)',
+    order: 223,
+    items: [
+      [2, M(1, 5, 6), M(4, 3, 4)], [3, M(2, 4, 5), M(4, 5, 8)], [4, M(3, 3, 4), M(4, 5, 8)], [5, M(4, 4, 9), M(1, 7, 8)],
+      [6, M(4, 5, 6), M(2, 5, 6)], [7, M(1, 7, 9), M(5, 7, 8)], [8, M(3, 5, 7), M(4, 3, 8)],
+    ].map(([no, a, b]) => ({ no, type: 'fractionCalc', problem: { a, op: '×', b, improperOk: true, reduceOk: true }, slots: 1 })),
   },
 ];
 
