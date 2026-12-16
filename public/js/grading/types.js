@@ -506,13 +506,16 @@ registerType({
   label: '도형의 넓이 (직사각형·평행사변형·삼각형·사다리꼴·마름모)',
   input: 'int',
   slotCount: () => 1,
-  problemHtml: (item) => shapeSvg(item.problem),
+  // 모르는 도형이면 엉뚱한 그림·채점 대신 새로고침 안내 (앞으로 도형이 늘어날 때를 대비)
+  problemHtml: (item) =>
+    SHAPE_NAME[item.problem.shape] ? shapeSvg(item.problem) : '<span class="ptext">화면을 새로고침해 주세요.</span>',
   problemAfterHtml: () => `<span class="ptext">cm²</span>`,
   doneHtml: (item) => `<span class="ptext done-num">${polygonAreaOf(item.problem)}</span>`,
   async grade(item, inputs) {
     const v = normalizeInt(inputs[0]);
     if (v === null) return no('empty');
     const { shape, a, b, c } = item.problem;
+    if (!SHAPE_NAME[shape]) return no('empty');
     const got = Number(v);
     if (got === polygonAreaOf(item.problem)) return ok;
     if (got === beforeHalf(item.problem)) return no('notHalved');

@@ -34,6 +34,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # 태블릿이 예전 js를 기억해서 새 학습지를 잘못 채점하지 않도록 주소에 버전을 붙임
+      - name: 캐시 방지 버전 붙이기
+        run: node scripts/stamp-version.mjs public "${GITHUB_SHA::8}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

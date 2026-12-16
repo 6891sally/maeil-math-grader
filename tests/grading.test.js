@@ -388,3 +388,29 @@ describe('fractionCalc 곱셈 (자연수 포함)', () => {
     assert.equal(t.editor.toForm(built).a, '6');
   });
 });
+
+describe('배포 버전 붙이기 (stamp-version)', () => {
+  test('상대 경로 import 와 html 의 js·css 에만 ?v= 를 붙임', async () => {
+    const { mkdtempSync, writeFileSync, readFileSync, mkdirSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const { tmpdir } = await import('node:os');
+    const { execFileSync } = await import('node:child_process');
+    const dir = mkdtempSync(join(tmpdir(), 'stamp-'));
+    mkdirSync(join(dir, 'js'));
+    writeFileSync(join(dir, 'js', 'a.js'), "import { x } from './b.js';\nimport { y } from 'https://cdn.example/c.js';\n");
+    writeFileSync(join(dir, 'index.html'), '<link rel="stylesheet" href="css/s.css" /><link href="https://f.example/x.css" rel="stylesheet" /><script type="module" src="js/a.js"></script>');
+    execFileSync(process.execPath, ['scripts/stamp-version.mjs', dir, 'abc']);
+    const js = readFileSync(join(dir, 'js', 'a.js'), 'utf8');
+    const html = readFileSync(join(dir, 'index.html'), 'utf8');
+    assert.match(js, /'\.\/b\.js\?v=abc'/);
+    assert.match(js, /'https:\/\/cdn\.example\/c\.js'/);
+    assert.match(html, /css\/s\.css\?v=abc/);
+    assert.match(html, /js\/a\.js\?v=abc/);
+    assert.match(html, /https:\/\/f\.example\/x\.css"/);
+  });
+  test('모르는 도형은 새로고침 안내', async () => {
+    const it = { no: 2, type: 'polygonArea', problem: { shape: 'hexagon', a: 3, b: 4 }, slots: 1 };
+    assert.match(getType('polygonArea').problemHtml(it), /새로고침/);
+    assert.equal((await gradeItem(it, ['12'], ctx)).correct, false);
+  });
+});
