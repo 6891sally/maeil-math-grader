@@ -19,6 +19,11 @@ const REASON_LABEL = {
   notEqual: '크기가 다름',
   same: '원래 분수를 그대로 씀',
   duplicate: '같은 분수를 반복',
+  improper: '크기는 맞고 가분수로 씀',
+  notReduced: '크기는 맞고 약분 안 함',
+  notHalved: '2로 나누지 않음',
+  perimeter: '길이를 더함',
+  point: '숫자는 맞고 소수점 위치가 틀림',
   empty: '빈 칸',
 };
 

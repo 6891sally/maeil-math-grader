@@ -36,3 +36,16 @@ export function normalizeFraction(raw) {
 export function isBlank(raw) {
   return toHalfWidth(raw).trim() === '';
 }
+
+/**
+ * 소수(자연수 포함) 입력을 정리해 "15.561" 같은 문자열로 돌려줍니다. 소수가 아니면 null.
+ * 끝자리 0(15.5610)과 앞자리 0(015)은 지우고, .6은 0.6으로 봅니다.
+ */
+export function normalizeDecimal(raw) {
+  const s = toHalfWidth(raw).replace(/[．。,]/g, '.').replace(/\s/g, '');
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  const [i, f = ''] = s.split('.');
+  const int = i.replace(/^0+(?=\d)/, '') || '0';
+  const frac = f.replace(/0+$/, '');
+  return frac ? `${int}.${frac}` : int;
+}

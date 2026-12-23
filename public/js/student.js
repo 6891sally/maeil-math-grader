@@ -188,6 +188,10 @@ function setMsg(text, bad = false) {
 const numInput = (cls = '') =>
   `<input class="in ${cls}" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" maxlength="6">`;
 
+// 소수 칸: 소수점이 있는 숫자 키패드
+const decInput = () =>
+  `<input class="in dec" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" maxlength="9">`;
+
 const symInput = (symbols) =>
   `<span class="syms"><input type="hidden">${symbols
     .map((v) => `<button type="button" class="symbtn" data-v="${esc(v)}" aria-label="${esc(v)}">${esc(v)}</button>`)
@@ -213,6 +217,8 @@ function renderItems() {
             ? () => `<span class="min">${numInput('whole')}<span class="fin">${numInput()}<span class="bar"></span>${numInput()}</span></span>`
           : t.input === 'symbol'
             ? () => symInput(t.symbols)
+          : t.input === 'decimal'
+            ? decInput
             : () => numInput(item.type === 'number' ? 'wide' : '');
         inputs = `<span class="answers">${Array.from({ length: n }, one).join(`<span class="sep">${t.separator ?? ','}</span>`)}</span>`;
       }
@@ -276,7 +282,10 @@ $('items').addEventListener('click', (e) => {
 $('items').addEventListener('input', (e) => {
   if (!e.target.matches('.in')) return;
   e.target.classList.remove('need');
-  const v = toHalfWidth(e.target.value).replace(/[^0-9]/g, '');
+  const raw = toHalfWidth(e.target.value);
+  const v = e.target.matches('.dec')
+    ? raw.replace(/[．。,]/g, '.').replace(/[^0-9.]/g, '').replace(/\./g, (d, k, all) => (all.indexOf('.') === k ? d : '')) // 소수점은 하나만
+    : raw.replace(/[^0-9]/g, '');
   if (v !== e.target.value) e.target.value = v;
 });
 $('items').addEventListener('keydown', (e) => {

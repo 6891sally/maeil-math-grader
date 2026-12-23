@@ -414,3 +414,29 @@ describe('배포 버전 붙이기 (stamp-version)', () => {
     assert.equal((await gradeItem(it, ['12'], ctx)).correct, false);
   });
 });
+
+describe('decimalMul 소수의 곱셈', () => {
+  const it2 = (...factors) => ({ no: 2, type: 'decimalMul', problem: { factors }, slots: 1 });
+  const g = async (item, v) => (await gradeItem(item, [v], ctx)).reason;
+  test('값이 같으면 정답', async () => {
+    for (const v of ['15.561', '15.5610', '015.561', '１５．５６１', '15,561']) assert.equal(await g(it2('4.94', '3.15'), v), null, v);
+    assert.equal(await g(it2('0.5', '0.4', '0.6'), '.12'), null);
+    assert.equal(await g(it2('2.5', '4'), '10'), null);
+    assert.equal(await g(it2('2.5', '4'), '10.0'), null);
+  });
+  test('소수점 위치만 틀림 · 틀림 · 잘못된 입력', async () => {
+    assert.equal(await g(it2('8.7', '5'), '4.35'), 'point');
+    assert.equal(await g(it2('0.6', '0.2', '0.7'), '0.84'), 'point');
+    assert.equal(await g(it2('8.7', '5'), '43.6'), 'wrong');
+    for (const v of ['', '.', '1.2.3']) assert.equal(await g(it2('8.7', '5'), v), 'empty', v);
+    assert.equal(feedbackFor(it2('8.7', '5'), 'point').kind, 'near');
+  });
+  test('교사 폼', async () => {
+    const t = getType('decimalMul');
+    const built = await t.editor.build({ text: '0.8 x 0.9 × 2 =' });
+    assert.deepEqual(built.problem, { factors: ['0.8', '0.9', '2'] });
+    assert.deepEqual(t.editor.toForm(built), { text: '0.8 × 0.9 × 2' });
+    await assert.rejects(t.editor.build({ text: '0.8' }));
+    await assert.rejects(t.editor.build({ text: '0.8 × 가' }));
+  });
+});

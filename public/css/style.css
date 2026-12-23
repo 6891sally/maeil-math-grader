@@ -129,6 +129,7 @@ input { font-family: inherit; }
 }
 .in:focus { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(74, 140, 255, 0.2); }
 .in.wide { width: 120px; }
+.in.dec { width: 136px; }
 .in:disabled { background: transparent; border-color: transparent; color: var(--green); }
 .in.need { border-color: var(--red); animation: shake 0.3s; }
 .fin { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }

@@ -5,7 +5,7 @@
 //   id           유형 이름 (worksheets 문서의 item.type 값)
 //   label        교사 화면에 보이는 이름
 //   input        'int'(숫자 칸), 'fraction'(분수 칸), 'mixed'(자연수 칸 + 분수 칸),
-//                'symbol'(기호 버튼, symbols 목록)
+//                'symbol'(기호 버튼, symbols 목록), 'decimal'(소수점을 쓸 수 있는 칸)
 //                (polygonArea 는 int 칸 + 도형 그림)
 //   problemAfterHtml  (선택) 입력 칸 뒤에 보이는 문제 (예: 크기 비교의 오른쪽 분수)
 //   doneHtml     (선택) 이미 맞힌 문항에 '맞았어요' 대신 보여 줄 모양
@@ -23,7 +23,7 @@
 //                   mixed → [{w:'1', n:'2', d:'6'}] (w는 비워도 됨)
 // ─────────────────────────────────────────────────────────────
 
-import { normalizeInt, normalizeFraction } from './normalize.js';
+import { normalizeInt, normalizeFraction, normalizeDecimal } from './normalize.js';
 import { hashAnswer } from './hash.js';
 import { gcd, lcm, sameValue, evalExpr } from './math.js';
 
@@ -554,6 +554,58 @@ registerType({
       }
       if (!Number.isInteger(polygonAreaOf(problem))) throw new Error('넓이가 자연수가 되도록 길이를 바꿔 주세요. (2로 나누어떨어져야 해요)');
       return { problem, slots: 1 };
+    },
+  },
+});
+
+// ── decimalMul: 소수의 곱셈 (자연수 포함, 두 수 이상) ─────────
+// 문제: { factors: ['6.4', '4'] } — 소수점 오차가 없도록 글자로 저장하고 정수로 바꿔 곱합니다.
+// 정답을 저장하지 않고 계산해서 채점합니다. 15.561과 15.5610은 같은 답이에요.
+const splitDecimal = (s) => {
+  const [i, f = ''] = s.split('.');
+  return { n: BigInt(i + f), p: f.length };
+};
+
+export function decimalProduct(factors) {
+  let n = 1n;
+  let p = 0;
+  for (const f of factors) {
+    const x = splitDecimal(f);
+    n *= x.n;
+    p += x.p;
+  }
+  const digits = String(n).padStart(p + 1, '0');
+  return normalizeDecimal(p ? `${digits.slice(0, -p)}.${digits.slice(-p)}` : digits);
+}
+
+/** 소수점과 앞뒤 0을 뺀 숫자 배열 (자릿점만 틀린 답 찾기) */
+const digitsOnly = (s) => s.replace('.', '').replace(/^0+|0+$/g, '');
+
+registerType({
+  id: 'decimalMul',
+  label: '소수의 곱셈',
+  input: 'decimal',
+  slotCount: () => 1,
+  problemHtml: (item) => `<span class="ptext">${esc(item.problem.factors.join(' × '))} =</span>`,
+  doneHtml: (item) => `<span class="ptext done-num">${decimalProduct(item.problem.factors)}</span>`,
+  async grade(item, inputs) {
+    const v = normalizeDecimal(inputs[0]);
+    if (v === null) return no('empty');
+    const ans = decimalProduct(item.problem.factors);
+    if (v === ans) return ok;
+    return no(digitsOnly(v) === digitsOnly(ans) ? 'point' : 'wrong');
+  },
+  defaultHint: '자연수의 곱셈처럼 계산한 다음, 곱하는 수들의 소수점 아래 자리 수를 모두 더한 만큼 소수점을 찍어 보세요.',
+  nearMiss: {
+    point: '숫자는 맞아요! 소수점의 위치를 다시 확인해 볼까요?',
+  },
+  editor: {
+    fields: [{ key: 'text', label: '곱셈식', placeholder: '6.4 × 4' }],
+    toForm: (item) => ({ text: item.problem.factors.join(' × ') }),
+    async build(v) {
+      const factors = String(v.text ?? '').replace(/[=\s]/g, '').split(/[×xX*＊]/).map(normalizeDecimal);
+      if (factors.length < 2 || factors.includes(null)) throw new Error('곱셈식을 6.4 × 4처럼 적어 주세요.');
+      return { problem: { factors }, slots: 1 };
     },
   },
 });

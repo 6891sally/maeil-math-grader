@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { SEED_WORKSHEETS, seedAnswer } from '../public/js/seed-data.js';
 import { circled, noName } from '../public/js/grading/grade.js';
 import { lcm } from '../public/js/grading/math.js';
-import { compareSymbol, calcFraction, toMixed, polygonAreaOf, shapeText, areaFormula } from '../public/js/grading/types.js';
+import { compareSymbol, calcFraction, toMixed, polygonAreaOf, shapeText, areaFormula, decimalProduct } from '../public/js/grading/types.js';
 
 const ft = (f) => (f.w && !f.n ? `${f.w}` : f.w ? `${f.w} ${f.n}/${f.d}` : `${f.n}/${f.d}`);
 
@@ -37,6 +37,10 @@ for (const ws of SEED_WORKSHEETS) {
     j9g0vxvn: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
     dpk5cj7b: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
     '40m749g2': '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 값 일치 확인)',
+    tzxws25l: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 일치 확인)',
+    r05hxrby: '정답지 없음 → 식을 직접 계산',
+    xo0ximl0: '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 일치 확인)',
+    '23d7d8io': '정답지 있음 (_1.pdf) · 계산해서 채점 (정답지와 일치 확인)',
   }[ws.id];
   lines.push(`출처: ${src}`, '', '| 번호 | 문제 | 정답 | 채점 방법 |', '|---|---|---|---|');
   for (const it of ws.items) {
@@ -56,6 +60,8 @@ for (const ws of SEED_WORKSHEETS) {
     } else if (it.type === 'compareFractions') {
       const { a, b } = it.problem;
       lines.push(`| ${no} | ${ft(a)} ○ ${ft(b)} | **${compareSymbol(a, b)}** | 두 분수 크기 비교 |`);
+    } else if (it.type === 'decimalMul') {
+      lines.push(`| ${no} | ${it.problem.factors.join(' × ')} | **${decimalProduct(it.problem.factors)}** | 계산해서 비교 (끝자리 0은 있어도 정답) |`);
     } else if (it.type === 'polygonArea') {
       lines.push(`| ${no} | ${shapeText(it.problem)} | **${polygonAreaOf(it.problem)} cm²** | ${areaFormula(it.problem)} 계산 |`);
     } else if (it.type === 'fractionCalc') {
